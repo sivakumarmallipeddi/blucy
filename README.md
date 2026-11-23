@@ -49,6 +49,18 @@ checks and its limitations.
 | miniCT | [mini_svs_bridge.cc](mqtt_bridge/mini_svs_bridge.cc) (optional fixed telemetry) | `miniCT/temperature`, `conductivity` | [miniCT telemetry](WORKFLOW_A_GUIDE.md#minict-fixed-telemetry) |
 | MicroStrain gyro | [orientation_bridge.cc](mqtt_bridge/orientation_bridge.cc) (optional gyro telemetry) | `us_imu/scaledGyroX`, `Y`, `Z` | [MicroStrain gyro](WORKFLOW_A_GUIDE.md#microstrain-gyro-bridge) |
 
+The actuator bridge runs in the opposite direction, from firmware to Gazebo:
+
+| Actuator | Bridge source | Firmware output → Gazebo input | Instructions |
+| --- | --- | --- | --- |
+| Thrusters | [thruster_bridge.cc](mqtt_bridge/thruster_bridge.cc) | `thrusters/VelocityReference1`..`6` (motor rpm) → `/blucy/thrusterN/rpm` | [Thruster command bridge](WORKFLOW_A_GUIDE.md#thruster-command-bridge) |
+
+The thruster channel table was measured with
+[test_thruster_directions.py](gazebo/test_thruster_directions.py). It
+maps HR→thruster2 and HL→thruster1, and every channel has sign −1. A 0.5 s
+watchdog zeros silent channels. The bridge is unit-tested, but the closed loop
+with the firmware has not been run yet.
+
 The probes use a private broker and firmware router in an isolated Docker
 container. They require the local firmware image; see the linked instructions.
 Do not run another publisher on the same sensor topics. The old

@@ -313,8 +313,9 @@ The firmware checkout is an independent Git repository inside this workspace:
 [SW-Simulator-Blucy](https://github.com/MaxPrandtl/SW-Simulator-Blucy)).
 It was cloned from the existing sibling checkout at commit `d0a640c8`; the
 original remains in place and no firmware source was changed. The workspace
-itself is not yet a Git repository, so the nested checkout is not yet a Git
-submodule and will not automatically be included when sharing the workspace.
+is a local Git repository (no remote). `firmware/` is excluded by
+`.gitignore`, so it is not a submodule and is not included when sharing the
+workspace.
 Workflow B remains independent.
 
 | Step | Status | Evidence / next action |
@@ -323,7 +324,7 @@ Workflow B remains independent.
 | Firmware checkout and inventory | Done | Separate checkout obtained; controller C++ source and precompiled MQTT drivers exist. |
 | Isolated firmware | Tested | Full upstream MOD driver/controller set ran in a bounded container and published MQTT messages. |
 | MQTT protocol discovery | In progress | Topic inventory and initial sensor-routing analysis completed; units and thruster mapping need verification. |
-| MQTT–Gazebo bridge | Not started | Map verified firmware messages to Gazebo Transport topics and implement safe command handling. |
+| MQTT–Gazebo bridge | In progress | Sensor bridges done (altimeter, FOG, miniSVS, DVL, miniCT, gyro). [Thruster command bridge](#thruster-command-bridge) implemented and unit-tested, channel table measured in Gazebo; closed loop with the firmware not yet run. |
 | Sensors and closed-loop tests | In progress | The Gazebo world publishes ideal IMU, depth, altimeter and DVL readings; firmware feedback and closed-loop tests remain. |
 
 ### Firmware baseline
@@ -840,6 +841,88 @@ ctest --test-dir mqtt_bridge/build --output-on-failure
 python3 -B gazebo/test_dvl_system.py -v
 ```
 
+### Thruster command bridge
+
+`mqtt_bridge/thruster_bridge.cc` subscribes to the firmware's
+`thrusters/VelocityReference1`..`6` on the private test broker and publishes
+`ignition.msgs.Double` motor-rpm commands on `/blucy/thrusterN/rpm`. The pure
+parsing, mapping, watchdog and argument logic lives in
+`thruster_message.{hh,cc}` and is covered by the `thruster_message` ctest.
+
+**Units.** The payload is `value timestamp valid std` (`%.8lf %llu %d %.8lf`).
+`value` is the Faulhaber `V` velocity command in **motor rpm**: ThrustMapping
+sends `3000 * force% / 100`, saturated to ±3000. The Gazebo plugin's
+`rpm` input is also motor rpm (it applies the 4:1 gearhead itself), so the
+default `--scale` is 1. Like the real `mqtt_thrusters` driver
+(`sscanf("%d")`), the bridge truncates toward zero and ignores values outside
+[-4500, 4499]. Accepted values are clamped to ±3000 rpm. The bridge also
+rejects malformed or non-finite payloads and `valid != 1`.
+
+**Channel table** (firmware channel → Gazebo thruster, `rpm = sign × value`):
+
+| Channel | Firmware | Gazebo | Sign | Positive command means |
+| --- | --- | --- | --- | --- |
+| 1 | HR | thruster2 (starboard) | −1 | aft thrust |
+| 2 | HL | thruster1 (port) | −1 | forward thrust |
+| 3 | VF | thruster3 | −1 | upward thrust |
+| 4 | VR | thruster4 | −1 | upward thrust |
+| 5 | BOW | thruster5 | −1 | port force |
+| 6 | STERN | thruster6 | −1 | port force |
+
+The firmware intent comes from `ThrustMapping.cpp` (`hl = 30·fu`,
+`hr = −30·fu`, `vf = vr = −30·fw`, `bow = 30·(−fv−tr)`,
+`stern = 30·(−fv+tr)`, FRD body forces). The Gazebo response was
+measured with `gazebo/test_thruster_directions.py` at ±2000 rpm, using one fresh
+headless server per thruster with a baseline subtracted. A positive rpm on
+thruster1 gives aft thrust and on thruster2 forward thrust. Thruster3 and 4
+give downward thrust, and thruster5 and 6 a starboard force. Every sign flipped at −2000 rpm,
+and each effect (0.1–0.25 m, 5–20°) was far above the baseline drift
+(0.0005 m, 0.06°). With this table, +fu/+fv/+fw/+tr move the vehicle
+forward/starboard/down/clockwise. Confidence is high for the Gazebo side. It
+is medium that the firmware uses FRD for `fv`; this was not cross-checked
+against the DVL or the HorVel controller.
+
+To re-run the measurement (about 2.5 min per run, headless, no GPU needed,
+private `IGN_PARTITION`):
+
+```bash
+python3 -B gazebo/test_thruster_directions.py --rpm 2000
+python3 -B gazebo/test_thruster_directions.py --rpm -2000
+```
+
+**Watchdog and safety.** All channels are commanded 0 rpm before the MQTT
+connection, and again on every 50 ms tick for any channel without a held
+command. A channel that receives **no message** for `--timeout` seconds
+(default 0.5, minimum 0.3, because the firmware publishes about every 100–200 ms) is
+logged once and zeroed. A rejected payload, such as `nan` from an upstream
+NaN, keeps the channel alive and holds the last command, like the real
+driver. It is logged once until the next valid command. MQTT disconnect
+zeros everything and exits with status 1. On SIGINT/SIGTERM, 0 rpm is
+published four times, and only then is MQTT torn down. The bridge never holds
+its lock during console I/O, and stderr is untied from stdout, so a blocked
+`--verbose` stdout pipe cannot stall the watchdog or the shutdown.
+
+Build and run:
+
+```bash
+cmake --build mqtt_bridge/build -j4
+ctest --test-dir mqtt_bridge/build --output-on-failure
+mqtt_bridge/build/thruster_bridge --socket <private-broker-socket> [--timeout 0.5] [--scale 1] [--verbose]
+```
+
+**Limitations.**
+- The closed loop with the firmware has not been run.
+- `EnableCommandN` and `EnableStatusN` are not bridged. On hardware, a
+  disabled Faulhaber would not spin.
+- The watchdog and the zero-on-exit are SIL additions. The real driver has
+  neither and would hold its last command if the firmware stalled.
+- Gazebo thrust is asymmetric: reverse thrust is up to about 30% different.
+- Equal VF/VR rpm produces some pitch, and the tunnel thrusters add about 1.5° of
+  roll.
+- The 4:1 gearhead assumption (V = motor rpm) is consistent with the ±3000
+  limits but has not been checked against a datasheet.
+- Do not run another publisher on `/blucy/thrusterN/rpm`.
+
 ### Isolated orientation message test
 
 The configured FOG inputs are `ib_ins/roll`, `ib_ins/pitch` and `ib_ins/heading`. The angular
@@ -1050,7 +1133,8 @@ The later firmware integration must provide one publisher per sensor topic
 those values), bridge verified thruster commands to Gazebo Transport, and
 handle stale/invalid commands safely. First validate one sensor and one
 thruster path in isolation, then add remaining channels and test the closed
-loop. **No MQTT–Gazebo bridge or closed loop exists yet.**
+loop. The sensor bridges and the thruster command bridge exist; **the closed
+loop has not been run yet.**
 
 ### What the firmware contains
 
