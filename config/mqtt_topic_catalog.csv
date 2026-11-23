@@ -1,0 +1,658 @@
+topic,category,configured,observed_count,configuration_keys
+Ground-GPS_AHRS/ahrs_status,other / review,yes,0,Ground-GPS-AHRS-ahrs-status
+Ground-GPS_AHRS/course,other / review,yes,0,Ground-GPS-AHRS-course
+Ground-GPS_AHRS/courseAccuracy,other / review,yes,0,Ground-GPS-AHRS-crsAccuracy
+Ground-GPS_AHRS/downVel,other / review,yes,0,Ground-GPS-AHRS-downVel
+Ground-GPS_AHRS/eastVel,other / review,yes,0,Ground-GPS-AHRS-eastVel
+Ground-GPS_AHRS/gps_status,other / review,yes,0,Ground-GPS-AHRS-gps-status
+Ground-GPS_AHRS/groundSpeed,other / review,yes,0,Ground-GPS-AHRS-groundSpeed
+Ground-GPS_AHRS/heading,other / review,yes,0,Ground-GPS-AHRS-heading
+Ground-GPS_AHRS/heading_rate,other / review,yes,0,Ground-GPS-AHRS-heading-rate
+Ground-GPS_AHRS/heightAboveEllipsoid,other / review,yes,0,Ground-GPS-AHRS-heightAboveEllipsoid
+Ground-GPS_AHRS/heightAboveMSL,other / review,yes,0,Ground-GPS-AHRS-heightAboveMSL
+Ground-GPS_AHRS/horizontalAccuracy,other / review,yes,0,Ground-GPS-AHRS-horAccuracy
+Ground-GPS_AHRS/latitude,other / review,yes,0,Ground-GPS-AHRS-latitude
+Ground-GPS_AHRS/longitude,other / review,yes,0,Ground-GPS-AHRS-longitude
+Ground-GPS_AHRS/northVel,other / review,yes,0,Ground-GPS-AHRS-northVel
+Ground-GPS_AHRS/pitch,other / review,yes,0,Ground-GPS-AHRS-pitch
+Ground-GPS_AHRS/pitch_rate,other / review,yes,0,Ground-GPS-AHRS-pitch-rate
+Ground-GPS_AHRS/positionValidFlags,other / review,yes,0,Ground-GPS-AHRS-positionValidFlags
+Ground-GPS_AHRS/roll,other / review,yes,0,Ground-GPS-AHRS-roll
+Ground-GPS_AHRS/roll_rate,other / review,yes,0,Ground-GPS-AHRS-roll-rate
+Ground-GPS_AHRS/speed,other / review,yes,0,Ground-GPS-AHRS-speed
+Ground-GPS_AHRS/velocityAccuracy,other / review,yes,0,Ground-GPS-AHRS-velAccuracy
+Ground-GPS_AHRS/velocityValidFlags,other / review,yes,0,Ground-GPS-AHRS-velocityValidFlags
+Ground-GPS_AHRS/verticalAccuracy,other / review,yes,0,Ground-GPS-AHRS-verAccuracy
+Ground-GPS_AHRS/x,other / review,yes,0,Ground-GPS-AHRS-x
+Ground-GPS_AHRS/xAcc,other / review,yes,0,Ground-GPS-AHRS-xAcc
+Ground-GPS_AHRS/y,other / review,yes,0,Ground-GPS-AHRS-y
+Ground-GPS_AHRS/yAcc,other / review,yes,0,Ground-GPS-AHRS-yAcc
+Ground-GPS_AHRS/zAcc,other / review,yes,0,Ground-GPS-AHRS-zAcc
+HMI/timeStamp,other / review,yes,0,HMI-Robot-timeStamp | HMI-timeStamp
+NGC/force/fu/actual,control and navigation,yes,80,ngc-force-fu-act
+NGC/force/fu/automatic,control and navigation,yes,0,ngc-force-fu-auto
+NGC/force/fu/manual,control and navigation,yes,0,ngc-force-fu-man
+NGC/force/fu/reference,control and navigation,yes,0,ngc-force-fu-ref
+NGC/force/fv/actual,control and navigation,yes,80,ngc-force-fv-act
+NGC/force/fv/automatic,control and navigation,yes,0,ngc-force-fv-auto
+NGC/force/fv/manual,control and navigation,yes,0,ngc-force-fv-man
+NGC/force/fv/reference,control and navigation,yes,0,ngc-force-fv-ref
+NGC/force/fw/actual,control and navigation,yes,80,ngc-force-fw-act
+NGC/force/fw/automatic,control and navigation,yes,0,ngc-force-fw-auto
+NGC/force/fw/manual,control and navigation,yes,0,ngc-force-fw-man
+NGC/force/fw/reference,control and navigation,yes,0,ngc-force-fw-ref
+NGC/force/tr/actual,control and navigation,yes,80,ngc-force-tr-act
+NGC/force/tr/automatic,control and navigation,yes,0,ngc-force-tr-auto
+NGC/force/tr/manual,control and navigation,yes,0,ngc-force-tr-man
+NGC/force/tr/reference,control and navigation,yes,0,ngc-force-tr-ref
+NGC/pose/a/actual,control and navigation,yes,80,ngc-pose-a-act
+NGC/pose/a/automatic,control and navigation,yes,0,ngc-pose-a-auto
+NGC/pose/a/external,control and navigation,yes,0,ngc-pose-a-ext
+NGC/pose/a/filtered,control and navigation,yes,0,ngc-pose-a-filt
+NGC/pose/a/manual,control and navigation,yes,0,ngc-pose-a-man
+NGC/pose/a/raw,control and navigation,yes,81,ngc-pose-a-raw
+NGC/pose/a/reference,control and navigation,yes,0,ngc-pose-a-ref
+NGC/pose/phi/actual,control and navigation,yes,79,ngc-pose-phi-act
+NGC/pose/phi/filtered,control and navigation,yes,0,ngc-pose-phi-filt
+NGC/pose/phi/raw,control and navigation,yes,79,ngc-pose-phi-raw
+NGC/pose/psi/actual,control and navigation,yes,79,ngc-pose-psi-act
+NGC/pose/psi/automatic,control and navigation,yes,0,ngc-pose-psi-auto
+NGC/pose/psi/external,control and navigation,yes,0,ngc-pose-psi-ext
+NGC/pose/psi/filtered,control and navigation,yes,0,ngc-pose-psi-filt
+NGC/pose/psi/manual,control and navigation,yes,0,ngc-pose-psi-man
+NGC/pose/psi/raw,control and navigation,yes,79,ngc-pose-psi-raw
+NGC/pose/psi/reference,control and navigation,yes,0,ngc-pose-psi-ref
+NGC/pose/theta/actual,control and navigation,yes,79,ngc-pose-theta-act
+NGC/pose/theta/filtered,control and navigation,yes,0,ngc-pose-theta-filt
+NGC/pose/theta/raw,control and navigation,yes,79,ngc-pose-theta-raw
+NGC/pose/x/actual,control and navigation,yes,81,ngc-pose-x-act
+NGC/pose/x/automatic,control and navigation,yes,0,ngc-pose-x-auto
+NGC/pose/x/external,control and navigation,yes,0,ngc-pose-x-ext
+NGC/pose/x/filtered,control and navigation,yes,0,ngc-pose-x-filt
+NGC/pose/x/manual,control and navigation,yes,0,ngc-pose-x-man
+NGC/pose/x/raw,control and navigation,yes,81,ngc-pose-x-raw
+NGC/pose/x/reference,control and navigation,yes,0,ngc-pose-x-ref
+NGC/pose/y/actual,control and navigation,yes,80,ngc-pose-y-act
+NGC/pose/y/automatic,control and navigation,yes,0,ngc-pose-y-auto
+NGC/pose/y/external,control and navigation,yes,0,ngc-pose-y-ext
+NGC/pose/y/filtered,control and navigation,yes,0,ngc-pose-y-filt
+NGC/pose/y/manual,control and navigation,yes,0,ngc-pose-y-man
+NGC/pose/y/raw,control and navigation,yes,80,ngc-pose-y-raw
+NGC/pose/y/reference,control and navigation,yes,0,ngc-pose-y-ref
+NGC/pose/z/actual,control and navigation,yes,81,ngc-pose-z-act
+NGC/pose/z/automatic,control and navigation,yes,0,ngc-pose-z-auto
+NGC/pose/z/external,control and navigation,yes,0,ngc-pose-z-ext
+NGC/pose/z/filtered,control and navigation,yes,0,ngc-pose-z-filt
+NGC/pose/z/manual,control and navigation,yes,0,ngc-pose-z-man
+NGC/pose/z/raw,control and navigation,yes,81,ngc-pose-z-raw
+NGC/pose/z/reference,control and navigation,yes,0,ngc-pose-z-ref
+NGC/velocity/body/p/actual,control and navigation,yes,0,ngc-velocity-body-p-act
+NGC/velocity/body/p/filtered,control and navigation,yes,0,ngc-velocity-body-p-filt
+NGC/velocity/body/p/raw,control and navigation,yes,0,ngc-velocity-body-p-raw
+NGC/velocity/body/q/actual,control and navigation,yes,0,ngc-velocity-body-q-act
+NGC/velocity/body/q/filtered,control and navigation,yes,0,ngc-velocity-body-q-filt
+NGC/velocity/body/q/raw,control and navigation,yes,0,ngc-velocity-body-q-raw
+NGC/velocity/body/r/actual,control and navigation,yes,0,ngc-velocity-body-r-act
+NGC/velocity/body/r/automatic,control and navigation,yes,0,ngc-velocity-body-r-auto
+NGC/velocity/body/r/external,control and navigation,yes,0,ngc-velocity-body-r-ext
+NGC/velocity/body/r/filtered,control and navigation,yes,0,ngc-velocity-body-r-filt
+NGC/velocity/body/r/manual,control and navigation,yes,0,ngc-velocity-body-r-man
+NGC/velocity/body/r/raw,control and navigation,yes,0,ngc-velocity-body-r-raw
+NGC/velocity/body/r/reference,control and navigation,yes,0,ngc-velocity-body-r-ref
+NGC/velocity/body/u/actual,control and navigation,yes,0,ngc-velocity-body-u-act
+NGC/velocity/body/u/automatic,control and navigation,yes,0,ngc-velocity-body-u-auto
+NGC/velocity/body/u/external,control and navigation,yes,0,ngc-velocity-body-u-ext
+NGC/velocity/body/u/filtered,control and navigation,yes,0,ngc-velocity-body-u-filt
+NGC/velocity/body/u/manual,control and navigation,yes,0,ngc-velocity-body-u-man
+NGC/velocity/body/u/raw,control and navigation,yes,0,ngc-velocity-body-u-raw
+NGC/velocity/body/u/reference,control and navigation,yes,0,ngc-velocity-body-u-ref
+NGC/velocity/body/uSeaCurrent/actual,control and navigation,yes,0,ngc-velocity-body-u-SeaCurrent-act
+NGC/velocity/body/uSeaCurrent/filtered,control and navigation,yes,0,ngc-velocity-body-u-SeaCurrent-filt
+NGC/velocity/body/uSeaCurrent/raw,control and navigation,yes,0,ngc-velocity-body-u-SeaCurrent-raw
+NGC/velocity/body/v/actual,control and navigation,yes,0,ngc-velocity-body-v-act
+NGC/velocity/body/v/automatic,control and navigation,yes,0,ngc-velocity-body-v-auto
+NGC/velocity/body/v/external,control and navigation,yes,0,ngc-velocity-body-v-ext
+NGC/velocity/body/v/filtered,control and navigation,yes,0,ngc-velocity-body-v-filt
+NGC/velocity/body/v/manual,control and navigation,yes,0,ngc-velocity-body-v-man
+NGC/velocity/body/v/raw,control and navigation,yes,0,ngc-velocity-body-v-raw
+NGC/velocity/body/v/reference,control and navigation,yes,0,ngc-velocity-body-v-ref
+NGC/velocity/body/vSeaCurrent/actual,control and navigation,yes,0,ngc-velocity-body-v-SeaCurrent-act
+NGC/velocity/body/vSeaCurrent/filtered,control and navigation,yes,0,ngc-velocity-body-v-SeaCurrent-filt
+NGC/velocity/body/vSeaCurrent/raw,control and navigation,yes,0,ngc-velocity-body-v-SeaCurrent-raw
+NGC/velocity/body/w/actual,control and navigation,yes,0,ngc-velocity-body-w-act
+NGC/velocity/body/w/automatic,control and navigation,yes,0,ngc-velocity-body-w-auto
+NGC/velocity/body/w/external,control and navigation,yes,0,ngc-velocity-body-w-ext
+NGC/velocity/body/w/filtered,control and navigation,yes,0,ngc-velocity-body-w-filt
+NGC/velocity/body/w/manual,control and navigation,yes,0,ngc-velocity-body-w-man
+NGC/velocity/body/w/raw,control and navigation,yes,0,ngc-velocity-body-w-raw
+NGC/velocity/body/w/reference,control and navigation,yes,0,ngc-velocity-body-w-ref
+NGC/velocity/inertial/course/actual,control and navigation,yes,0,ngc-velocity-inertial-course-act
+NGC/velocity/inertial/course/automatic,control and navigation,yes,0,ngc-velocity-inertial-course-auto
+NGC/velocity/inertial/course/external,control and navigation,yes,0,ngc-velocity-inertial-course-ext
+NGC/velocity/inertial/course/filtered,control and navigation,yes,0,ngc-velocity-inertial-course-filt
+NGC/velocity/inertial/course/manual,control and navigation,yes,0,ngc-velocity-inertial-course-man
+NGC/velocity/inertial/course/raw,control and navigation,yes,0,ngc-velocity-inertial-course-raw
+NGC/velocity/inertial/course/reference,control and navigation,yes,0,ngc-velocity-inertial-course-ref
+NGC/velocity/inertial/speed/actual,control and navigation,yes,0,ngc-velocity-inertial-speed-act
+NGC/velocity/inertial/speed/automatic,control and navigation,yes,0,ngc-velocity-inertial-speed-auto
+NGC/velocity/inertial/speed/external,control and navigation,yes,0,ngc-velocity-inertial-speed-ext
+NGC/velocity/inertial/speed/filtered,control and navigation,yes,0,ngc-velocity-inertial-speed-filt
+NGC/velocity/inertial/speed/manual,control and navigation,yes,0,ngc-velocity-inertial-speed-man
+NGC/velocity/inertial/speed/raw,control and navigation,yes,0,ngc-velocity-inertial-speed-raw
+NGC/velocity/inertial/speed/reference,control and navigation,yes,0,ngc-velocity-inertial-speed-ref
+NGC/velocity/inertial/xDot/actual,control and navigation,yes,0,ngc-velocity-inertial-xDot-act
+NGC/velocity/inertial/xDot/automatic,control and navigation,yes,0,ngc-velocity-inertial-xDot-auto
+NGC/velocity/inertial/xDot/external,control and navigation,yes,0,ngc-velocity-inertial-xDot-ext
+NGC/velocity/inertial/xDot/filtered,control and navigation,yes,0,ngc-velocity-inertial-xDot-filt
+NGC/velocity/inertial/xDot/manual,control and navigation,yes,0,ngc-velocity-inertial-xDot-man
+NGC/velocity/inertial/xDot/raw,control and navigation,yes,0,ngc-velocity-inertial-xDot-raw
+NGC/velocity/inertial/xDot/reference,control and navigation,yes,0,ngc-velocity-inertial-xDot-ref
+NGC/velocity/inertial/xDotSeaCurrent/actual,control and navigation,yes,0,ngc-velocity-inertial-xDot-SeaCurrent-act
+NGC/velocity/inertial/xDotSeaCurrent/filtered,control and navigation,yes,0,ngc-velocity-inertial-xDot-SeaCurrent-filt
+NGC/velocity/inertial/xDotSeaCurrent/raw,control and navigation,yes,0,ngc-velocity-inertial-xDot-SeaCurrent-raw
+NGC/velocity/inertial/yDot/actual,control and navigation,yes,0,ngc-velocity-inertial-yDot-act
+NGC/velocity/inertial/yDot/automatic,control and navigation,yes,0,ngc-velocity-inertial-yDot-auto
+NGC/velocity/inertial/yDot/external,control and navigation,yes,0,ngc-velocity-inertial-yDot-ext
+NGC/velocity/inertial/yDot/filtered,control and navigation,yes,0,ngc-velocity-inertial-yDot-filt
+NGC/velocity/inertial/yDot/manual,control and navigation,yes,0,ngc-velocity-inertial-yDot-man
+NGC/velocity/inertial/yDot/raw,control and navigation,yes,0,ngc-velocity-inertial-yDot-raw
+NGC/velocity/inertial/yDot/reference,control and navigation,yes,0,ngc-velocity-inertial-yDot-ref
+NGC/velocity/inertial/yDotSeaCurrent/actual,control and navigation,yes,0,ngc-velocity-inertial-yDot-SeaCurrent-act
+NGC/velocity/inertial/yDotSeaCurrent/filtered,control and navigation,yes,0,ngc-velocity-inertial-yDot-SeaCurrent-filt
+NGC/velocity/inertial/yDotSeaCurrent/raw,control and navigation,yes,0,ngc-velocity-inertial-yDot-SeaCurrent-raw
+NGC/velocity/inertial/zDot/actual,control and navigation,yes,0,ngc-velocity-inertial-zDot-act
+NGC/velocity/inertial/zDot/automatic,control and navigation,yes,0,ngc-velocity-inertial-zDot-auto
+NGC/velocity/inertial/zDot/external,control and navigation,yes,0,ngc-velocity-inertial-zDot-ext
+NGC/velocity/inertial/zDot/filtered,control and navigation,yes,0,ngc-velocity-inertial-zDot-filt
+NGC/velocity/inertial/zDot/manual,control and navigation,yes,0,ngc-velocity-inertial-zDot-man
+NGC/velocity/inertial/zDot/raw,control and navigation,yes,0,ngc-velocity-inertial-zDot-raw
+NGC/velocity/inertial/zDot/reference,control and navigation,yes,0,ngc-velocity-inertial-zDot-ref
+PathPlanner/active_actual,other / review,yes,0,path-planner-active-act
+PathPlanner/command,other / review,yes,0,path-planner-cmd
+PathPlanner/standby_actual,other / review,yes,0,path-planner-standby-act
+USBL/device_status,other / review,yes,0,USBL-device-status
+USBL/msgRecv,other / review,yes,0,USBL-message-recv
+USBL/msgSend,other / review,yes,0,USBL-message-send
+USBL/x,other / review,yes,0,USBL-x
+USBL/y,other / review,yes,0,USBL-y
+USBL/z,other / review,yes,0,USBL-z
+ana_dig_io/AI00,device I/O,yes,81,battery
+ana_dig_io/AI01,device I/O,yes,81,internal-temperature
+ana_dig_io/AI02,device I/O,no,81,
+ana_dig_io/AI03,device I/O,no,81,
+ana_dig_io/AI04,device I/O,no,81,
+ana_dig_io/AI05,device I/O,no,81,
+ana_dig_io/AI06,device I/O,no,81,
+ana_dig_io/DI00,device I/O,yes,8,thruster-HR-power-status
+ana_dig_io/DI01,device I/O,yes,8,thruster-HL-power-status
+ana_dig_io/DI02,device I/O,yes,8,thruster-VF-power-status
+ana_dig_io/DI03,device I/O,yes,8,thruster-VR-power-status
+ana_dig_io/DI04,device I/O,yes,8,thruster-BOW-power-status
+ana_dig_io/DI05,device I/O,yes,8,thruster-STERN-power-status
+ana_dig_io/DI06,device I/O,yes,8,PA200-power-status
+ana_dig_io/DI07,device I/O,yes,8,PINGER-power-status
+ana_dig_io/DI08,device I/O,yes,8,DVL-power-status
+ana_dig_io/DI09,device I/O,yes,8,miniCT-power-status
+ana_dig_io/DI10,device I/O,yes,8,miniSVS-power-status
+ana_dig_io/DI11,device I/O,yes,8,Light-UP-power-status
+ana_dig_io/DI12,device I/O,yes,8,Light-DOWN-power-status
+ana_dig_io/DI13,device I/O,yes,8,Light-MIDDLE-power-status
+ana_dig_io/DI14,device I/O,yes,8,POE-power-status
+ana_dig_io/DI15,device I/O,no,8,
+ana_dig_io/DI16,device I/O,yes,8,thruster-HR-fault-status
+ana_dig_io/DI17,device I/O,yes,8,thruster-HL-fault-status
+ana_dig_io/DI18,device I/O,yes,8,thruster-VF-fault-status
+ana_dig_io/DI19,device I/O,yes,8,thruster-VR-fault-status
+ana_dig_io/DI20,device I/O,yes,8,thruster-BOW-fault-status
+ana_dig_io/DI21,device I/O,yes,8,thruster-STERN-fault-status
+ana_dig_io/DI22,device I/O,yes,8,leak-alarm
+ana_dig_io/DI23,device I/O,no,8,
+ana_dig_io/DI24,device I/O,yes,8,HD-CAM1-power-status
+ana_dig_io/DI25,device I/O,yes,8,MULTI-BEAM-power-status
+ana_dig_io/DI26,device I/O,yes,8,HD-CAM2-power-status
+ana_dig_io/DI27,device I/O,no,8,
+ana_dig_io/DI28,device I/O,no,8,
+ana_dig_io/DI29,device I/O,no,8,
+ana_dig_io/DI30,device I/O,yes,8,NET-CAM-power-status
+ana_dig_io/DI31,device I/O,no,8,
+ana_dig_io/DI32,device I/O,no,8,
+ana_dig_io/DI33,device I/O,no,8,
+ana_dig_io/DI34,device I/O,no,8,
+ana_dig_io/DI35,device I/O,no,8,
+ana_dig_io/DI36,device I/O,no,8,
+ana_dig_io/DI37,device I/O,no,8,
+ana_dig_io/DI38,device I/O,no,8,
+ana_dig_io/DI39,device I/O,no,8,
+ana_dig_io/DI40,device I/O,no,8,
+ana_dig_io/DI41,device I/O,yes,8,CPU2-power-status
+ana_dig_io/DI42,device I/O,no,8,
+ana_dig_io/DI43,device I/O,no,8,
+ana_dig_io/DI44,device I/O,no,8,
+ana_dig_io/DI45,device I/O,no,8,
+ana_dig_io/DI46,device I/O,no,8,
+ana_dig_io/DI47,device I/O,no,8,
+ana_dig_io/DO00,device I/O,yes,0,thruster-HR-power-command
+ana_dig_io/DO01,device I/O,yes,0,thruster-HL-power-command
+ana_dig_io/DO02,device I/O,yes,0,thruster-VF-power-command
+ana_dig_io/DO03,device I/O,yes,0,thruster-VR-power-command
+ana_dig_io/DO04,device I/O,yes,0,thruster-BOW-power-command
+ana_dig_io/DO05,device I/O,yes,0,thruster-STERN-power-command
+ana_dig_io/DO06,device I/O,yes,0,PA200-power-command
+ana_dig_io/DO07,device I/O,yes,0,PINGER-power-command
+ana_dig_io/DO08,device I/O,yes,0,DVL-power-command
+ana_dig_io/DO09,device I/O,yes,0,miniCT-power-command
+ana_dig_io/DO10,device I/O,yes,0,miniSVS-power-command
+ana_dig_io/DO11,device I/O,yes,0,Light-UP-power-command
+ana_dig_io/DO12,device I/O,yes,0,Light-DOWN-power-command
+ana_dig_io/DO13,device I/O,yes,0,Light-MIDDLE-power-command
+ana_dig_io/DO14,device I/O,yes,0,POE-power-command
+ana_dig_io/DO24,device I/O,yes,0,HD-CAM1-power-command
+ana_dig_io/DO25,device I/O,yes,0,MULTI-BEAM-power-command
+ana_dig_io/DO26,device I/O,yes,0,HD-CAM2-power-command
+ana_dig_io/DO30,device I/O,yes,0,NET-CAM-power-command
+ana_dig_io/DO41,device I/O,yes,0,CPU2-power-command
+clock/date-time,clock,yes,80,date-time
+clock/dt,clock,yes,80,dt
+clock/timestamp,clock,yes,80,timeStamp
+controls/PathFollowing/UA/Kgamma/actual,control and navigation,yes,0,path-following-UA-Kgamma-act
+controls/PathFollowing/UA/Kgamma/reference,control and navigation,yes,0,path-following-UA-Kgamma-ref
+controls/PathFollowing/UA/Kr/actual,control and navigation,yes,0,path-following-UA-Kr-act
+controls/PathFollowing/UA/Kr/reference,control and navigation,yes,0,path-following-UA-Kr-ref
+controls/PathFollowing/UA/Ks/actual,control and navigation,yes,0,path-following-UA-Ks-act
+controls/PathFollowing/UA/Ks/reference,control and navigation,yes,0,path-following-UA-Ks-ref
+controls/PathFollowing/UA/execution/command,control and navigation,yes,0,path-following-UA-execution-command
+controls/PathFollowing/UA/execution/status,control and navigation,yes,0,path-following-UA-execution-status
+controls/PathFollowing/UA/maxAngle/actual,control and navigation,yes,0,path-following-UA-maxAngle-act
+controls/PathFollowing/UA/maxAngle/reference,control and navigation,yes,0,path-following-UA-maxAngle-ref
+controls/angular/position/execution/command,control and navigation,yes,0,control-ang-pos-execution-command
+controls/angular/position/execution/status,control and navigation,yes,80,control-ang-pos-execution-status
+controls/angular/position/force_feed/Kd/actual,control and navigation,yes,1,control-ang-pos-Kd-force-act
+controls/angular/position/force_feed/Kd/reference,control and navigation,yes,0,control-ang-pos-Kd-force-ref
+controls/angular/position/force_feed/Ki/actual,control and navigation,yes,1,control-ang-pos-Ki-force-act
+controls/angular/position/force_feed/Ki/reference,control and navigation,yes,0,control-ang-pos-Ki-force-ref
+controls/angular/position/force_feed/Kp/actual,control and navigation,yes,1,control-ang-pos-Kp-force-act
+controls/angular/position/force_feed/Kp/reference,control and navigation,yes,0,control-ang-pos-Kp-force-ref
+controls/angular/position/vel_feed/Kd/actual,control and navigation,yes,1,control-ang-pos-Kd-vel-act
+controls/angular/position/vel_feed/Kd/reference,control and navigation,yes,0,control-ang-pos-Kd-vel-ref
+controls/angular/position/vel_feed/Ki/actual,control and navigation,yes,1,control-ang-pos-Ki-vel-act
+controls/angular/position/vel_feed/Ki/reference,control and navigation,yes,0,control-ang-pos-Ki-vel-ref
+controls/angular/position/vel_feed/Kp/actual,control and navigation,yes,1,control-ang-pos-Kp-vel-act
+controls/angular/position/vel_feed/Kp/reference,control and navigation,yes,0,control-ang-pos-Kp-vel-ref
+controls/angular/velocity/Kd/actual,control and navigation,yes,1,control-ang-vel-Kd-act
+controls/angular/velocity/Kd/reference,control and navigation,yes,0,control-ang-vel-Kd-ref
+controls/angular/velocity/Ki/actual,control and navigation,yes,1,control-ang-vel-Ki-act
+controls/angular/velocity/Ki/reference,control and navigation,yes,0,control-ang-vel-Ki-ref
+controls/angular/velocity/Kp/actual,control and navigation,yes,1,control-ang-vel-Kp-act
+controls/angular/velocity/Kp/reference,control and navigation,yes,0,control-ang-vel-Kp-ref
+controls/angular/velocity/execution/command,control and navigation,yes,0,control-ang-vel-execution-command
+controls/angular/velocity/execution/status,control and navigation,yes,79,control-ang-vel-execution-status
+controls/horizontal/position/execution/command,control and navigation,yes,0,control-hor-pos-execution-command
+controls/horizontal/position/execution/status,control and navigation,yes,0,control-hor-pos-execution-status
+controls/horizontal/position/force_feed/Kd/actual,control and navigation,yes,0,control-hor-pos-Kd-force-act
+controls/horizontal/position/force_feed/Kd/reference,control and navigation,yes,0,control-hor-pos-Kd-force-ref
+controls/horizontal/position/force_feed/Ki/actual,control and navigation,yes,0,control-hor-pos-Ki-force-act
+controls/horizontal/position/force_feed/Ki/reference,control and navigation,yes,0,control-hor-pos-Ki-force-ref
+controls/horizontal/position/force_feed/Kp/actual,control and navigation,yes,0,control-hor-pos-Kp-force-act
+controls/horizontal/position/force_feed/Kp/reference,control and navigation,yes,0,control-hor-pos-Kp-force-ref
+controls/horizontal/position/vel_feed/Kd/actual,control and navigation,yes,0,control-hor-pos-Kd-vel-act
+controls/horizontal/position/vel_feed/Kd/reference,control and navigation,yes,0,control-hor-pos-Kd-vel-ref
+controls/horizontal/position/vel_feed/Ki/actual,control and navigation,yes,0,control-hor-pos-Ki-vel-act
+controls/horizontal/position/vel_feed/Ki/reference,control and navigation,yes,0,control-hor-pos-Ki-vel-ref
+controls/horizontal/position/vel_feed/Kp/actual,control and navigation,yes,0,control-hor-pos-Kp-vel-act
+controls/horizontal/position/vel_feed/Kp/reference,control and navigation,yes,0,control-hor-pos-Kp-vel-ref
+controls/horizontal/velocity/Kd_u/actual,control and navigation,yes,0,control-hor-vel-Kd-u-act
+controls/horizontal/velocity/Kd_u/reference,control and navigation,yes,0,control-hor-vel-Kd-u-ref
+controls/horizontal/velocity/Kd_v/actual,control and navigation,yes,0,control-hor-vel-Kd-v-act
+controls/horizontal/velocity/Kd_v/reference,control and navigation,yes,0,control-hor-vel-Kd-v-ref
+controls/horizontal/velocity/Ki_u/actual,control and navigation,yes,0,control-hor-vel-Ki-u-act
+controls/horizontal/velocity/Ki_u/reference,control and navigation,yes,0,control-hor-vel-Ki-u-ref
+controls/horizontal/velocity/Ki_v/actual,control and navigation,yes,0,control-hor-vel-Ki-v-act
+controls/horizontal/velocity/Ki_v/reference,control and navigation,yes,0,control-hor-vel-Ki-v-ref
+controls/horizontal/velocity/Kp_u/actual,control and navigation,yes,0,control-hor-vel-Kp-u-act
+controls/horizontal/velocity/Kp_u/reference,control and navigation,yes,0,control-hor-vel-Kp-u-ref
+controls/horizontal/velocity/Kp_v/actual,control and navigation,yes,0,control-hor-vel-Kp-v-act
+controls/horizontal/velocity/Kp_v/reference,control and navigation,yes,0,control-hor-vel-Kp-v-ref
+controls/horizontal/velocity/execution/command,control and navigation,yes,0,control-hor-vel-execution-command
+controls/horizontal/velocity/execution/status,control and navigation,yes,0,control-hor-vel-execution-status
+controls/vertical/altitude/execution/command,control and navigation,yes,0,control-alt-execution-command
+controls/vertical/altitude/execution/status,control and navigation,yes,0,control-alt-execution-status
+controls/vertical/altitude/force_feed/Kd/actual,control and navigation,yes,0,control-alt-Kd-force-act
+controls/vertical/altitude/force_feed/Kd/reference,control and navigation,yes,0,control-alt-Kd-force-ref
+controls/vertical/altitude/force_feed/Ki/actual,control and navigation,yes,0,control-alt-Ki-force-act
+controls/vertical/altitude/force_feed/Ki/reference,control and navigation,yes,0,control-alt-Ki-force-ref
+controls/vertical/altitude/force_feed/Kp/actual,control and navigation,yes,0,control-alt-Kp-force-act
+controls/vertical/altitude/force_feed/Kp/reference,control and navigation,yes,0,control-alt-Kp-force-ref
+controls/vertical/altitude/vel_feed/Kd/actual,control and navigation,yes,0,control-alt-Kd-vel-act
+controls/vertical/altitude/vel_feed/Kd/reference,control and navigation,yes,0,control-alt-Kd-vel-ref
+controls/vertical/altitude/vel_feed/Ki/actual,control and navigation,yes,0,control-alt-Ki-vel-act
+controls/vertical/altitude/vel_feed/Ki/reference,control and navigation,yes,0,control-alt-Ki-vel-ref
+controls/vertical/altitude/vel_feed/Kp/actual,control and navigation,yes,0,control-alt-Kp-vel-act
+controls/vertical/altitude/vel_feed/Kp/reference,control and navigation,yes,0,control-alt-Kp-vel-ref
+controls/vertical/position/execution/command,control and navigation,yes,0,control-ver-pos-execution-command
+controls/vertical/position/execution/status,control and navigation,yes,81,control-ver-pos-execution-status
+controls/vertical/position/force_feed/Kd/actual,control and navigation,yes,1,control-ver-pos-Kd-force-act
+controls/vertical/position/force_feed/Kd/reference,control and navigation,yes,0,control-ver-pos-Kd-force-ref
+controls/vertical/position/force_feed/Ki/actual,control and navigation,yes,1,control-ver-pos-Ki-force-act
+controls/vertical/position/force_feed/Ki/reference,control and navigation,yes,0,control-ver-pos-Ki-force-ref
+controls/vertical/position/force_feed/Kp/actual,control and navigation,yes,1,control-ver-pos-Kp-force-act
+controls/vertical/position/force_feed/Kp/reference,control and navigation,yes,0,control-ver-pos-Kp-force-ref
+controls/vertical/position/vel_feed/Kd/actual,control and navigation,yes,1,control-ver-pos-Kd-vel-act
+controls/vertical/position/vel_feed/Kd/reference,control and navigation,yes,0,control-ver-pos-Kd-vel-ref
+controls/vertical/position/vel_feed/Ki/actual,control and navigation,yes,1,control-ver-pos-Ki-vel-act
+controls/vertical/position/vel_feed/Ki/reference,control and navigation,yes,0,control-ver-pos-Ki-vel-ref
+controls/vertical/position/vel_feed/Kp/actual,control and navigation,yes,1,control-ver-pos-Kp-vel-act
+controls/vertical/position/vel_feed/Kp/reference,control and navigation,yes,0,control-ver-pos-Kp-vel-ref
+controls/vertical/velocity/Kd/actual,control and navigation,yes,0,control-ver-vel-Kd-act
+controls/vertical/velocity/Kd/reference,control and navigation,yes,0,control-ver-vel-Kd-ref
+controls/vertical/velocity/Ki/actual,control and navigation,yes,0,control-ver-vel-Ki-act
+controls/vertical/velocity/Ki/reference,control and navigation,yes,0,control-ver-vel-Ki-ref
+controls/vertical/velocity/Kp/actual,control and navigation,yes,0,control-ver-vel-Kp-act
+controls/vertical/velocity/Kp/reference,control and navigation,yes,0,control-ver-vel-Kp-ref
+controls/vertical/velocity/execution/command,control and navigation,yes,0,control-ver-vel-execution-command
+controls/vertical/velocity/execution/status,control and navigation,yes,0,control-ver-vel-execution-status
+filters/altitude/execution/command,control and navigation,yes,0,filter-alt-execution-command
+filters/altitude/execution/status,control and navigation,yes,81,filter-alt-execution-status
+filters/altitude/q_a/actual,control and navigation,yes,1,filter-alt-q-a-act
+filters/altitude/q_a/reference,control and navigation,yes,0,filter-alt-q-a-ref
+filters/altitude/r_a/actual,control and navigation,yes,1,filter-alt-r-a-act
+filters/altitude/r_a/reference,control and navigation,yes,0,filter-alt-r-a-ref
+filters/angular/Kr/actual,control and navigation,yes,0,filter-ang-Kr-act
+filters/angular/Kr/reference,control and navigation,yes,0,filter-ang-Kr-ref
+filters/angular/br/actual,control and navigation,yes,0,filter-ang-br-act
+filters/angular/br/reference,control and navigation,yes,0,filter-ang-br-ref
+filters/angular/execution/command,control and navigation,yes,0,filter-ang-execution-command
+filters/angular/execution/status,control and navigation,yes,0,filter-ang-execution-status
+filters/angular/q_psi/actual,control and navigation,yes,0,filter-ang-q-psi-act
+filters/angular/q_psi/reference,control and navigation,yes,0,filter-ang-q-psi-ref
+filters/angular/q_r/actual,control and navigation,yes,0,filter-ang-q-r-act
+filters/angular/q_r/reference,control and navigation,yes,0,filter-ang-q-r-ref
+filters/angular/r_psi/actual,control and navigation,yes,0,filter-ang-r-psi-act
+filters/angular/r_psi/reference,control and navigation,yes,0,filter-ang-r-psi-ref
+filters/angular/r_r/actual,control and navigation,yes,0,filter-ang-r-r-act
+filters/angular/r_r/reference,control and navigation,yes,0,filter-ang-r-r-ref
+filters/horizontal_position/execution/command,control and navigation,yes,0,filter-hor-pos-execution-command
+filters/horizontal_position/execution/status,control and navigation,yes,0,filter-hor-pos-execution-status
+filters/horizontal_position/q_xy/actual,control and navigation,yes,0,filter-hor-pos-q-xy-act
+filters/horizontal_position/q_xy/reference,control and navigation,yes,0,filter-hor-pos-q-xy-ref
+filters/horizontal_position/r_xy_11/actual,control and navigation,yes,0,filter-hor-pos-r-xy-11-act
+filters/horizontal_position/r_xy_11/reference,control and navigation,yes,0,filter-hor-pos-r-xy-11-ref
+filters/horizontal_position/r_xy_12/actual,control and navigation,yes,0,filter-hor-pos-r-xy-12-act
+filters/horizontal_position/r_xy_12/reference,control and navigation,yes,0,filter-hor-pos-r-xy-12-ref
+filters/horizontal_position/r_xy_22/actual,control and navigation,yes,0,filter-hor-pos-r-xy-22-act
+filters/horizontal_position/r_xy_22/reference,control and navigation,yes,0,filter-hor-pos-r-xy-22-ref
+filters/horizontal_velocity/Ku/actual,control and navigation,yes,0,filter-hor-vel-Ku-act
+filters/horizontal_velocity/Ku/reference,control and navigation,yes,0,filter-hor-vel-Ku-ref
+filters/horizontal_velocity/Kv/actual,control and navigation,yes,0,filter-hor-vel-Kv-act
+filters/horizontal_velocity/Kv/reference,control and navigation,yes,0,filter-hor-vel-Kv-ref
+filters/horizontal_velocity/bu/actual,control and navigation,yes,0,filter-hor-vel-bu-act
+filters/horizontal_velocity/bu/reference,control and navigation,yes,0,filter-hor-vel-bu-ref
+filters/horizontal_velocity/bv/actual,control and navigation,yes,0,filter-hor-vel-bv-act
+filters/horizontal_velocity/bv/reference,control and navigation,yes,0,filter-hor-vel-bv-ref
+filters/horizontal_velocity/execution/command,control and navigation,yes,0,filter-hor-vel-execution-command
+filters/horizontal_velocity/execution/status,control and navigation,yes,0,filter-hor-vel-execution-status
+filters/horizontal_velocity/q_current/actual,control and navigation,yes,0,filter-hor-vel-q-current-act
+filters/horizontal_velocity/q_current/reference,control and navigation,yes,0,filter-hor-vel-q-current-ref
+filters/horizontal_velocity/q_uv/actual,control and navigation,yes,0,filter-hor-vel-q-uv-act
+filters/horizontal_velocity/q_uv/reference,control and navigation,yes,0,filter-hor-vel-q-uv-ref
+filters/horizontal_velocity/r_uv_11/actual,control and navigation,yes,0,filter-hor-vel-r-uv-11-act
+filters/horizontal_velocity/r_uv_11/reference,control and navigation,yes,0,filter-hor-vel-r-uv-11-ref
+filters/horizontal_velocity/r_uv_12/actual,control and navigation,yes,0,filter-hor-vel-r-uv-12-act
+filters/horizontal_velocity/r_uv_12/reference,control and navigation,yes,0,filter-hor-vel-r-uv-12-ref
+filters/horizontal_velocity/r_uv_22/actual,control and navigation,yes,0,filter-hor-vel-r-uv-22-act
+filters/horizontal_velocity/r_uv_22/reference,control and navigation,yes,0,filter-hor-vel-r-uv-22-ref
+filters/vertical_position/execution/command,control and navigation,yes,0,filter-ver-pos-execution-command
+filters/vertical_position/execution/status,control and navigation,yes,0,filter-ver-pos-execution-status
+filters/vertical_position/q_z/actual,control and navigation,yes,0,filter-ver-pos-q-z-act
+filters/vertical_position/q_z/reference,control and navigation,yes,0,filter-ver-pos-q-z-ref
+filters/vertical_position/r_z/actual,control and navigation,yes,0,filter-ver-pos-r-z-act
+filters/vertical_position/r_z/reference,control and navigation,yes,0,filter-ver-pos-r-z-ref
+filters/vertical_velocity/Kw/actual,control and navigation,yes,0,filter-ver-vel-Kw-act
+filters/vertical_velocity/Kw/reference,control and navigation,yes,0,filter-ver-vel-Kw-ref
+filters/vertical_velocity/bw/actual,control and navigation,yes,0,filter-ver-vel-bw-act
+filters/vertical_velocity/bw/reference,control and navigation,yes,0,filter-ver-vel-bw-ref
+filters/vertical_velocity/execution/command,control and navigation,yes,0,filter-ver-vel-execution-command
+filters/vertical_velocity/execution/status,control and navigation,yes,0,filter-ver-vel-execution-status
+filters/vertical_velocity/q_w/actual,control and navigation,yes,0,filter-ver-vel-q-w-act
+filters/vertical_velocity/q_w/reference,control and navigation,yes,0,filter-ver-vel-q-w-ref
+filters/vertical_velocity/r_w/actual,control and navigation,yes,0,filter-ver-vel-r-w-act
+filters/vertical_velocity/r_w/reference,control and navigation,yes,0,filter-ver-vel-r-w-ref
+ib_ins/heading,sensor candidate,yes,80,FOG-heading
+ib_ins/headingStd,sensor candidate,yes,80,FOG-heading-std
+ib_ins/pitch,sensor candidate,yes,80,FOG-pitch
+ib_ins/pitchStd,sensor candidate,yes,80,FOG-pitch-std
+ib_ins/roll,sensor candidate,yes,80,FOG-roll
+ib_ins/rollStd,sensor candidate,yes,80,FOG-roll-std
+io/digital/motors_auto_start_stop/command,other / review,yes,0,motors-auto-start-stop-command
+io/digital/motors_auto_start_stop/status,other / review,yes,0,motors-auto-start-stop-status
+joypad,other / review,yes,0,joypad
+miniCT/conductivity,sensor candidate,no,81,
+miniCT/temperature,sensor candidate,no,81,
+miniSVS/pressure,sensor candidate,yes,81,CTD-depth
+miniSVS/soundSpeed,sensor candidate,no,81,
+pa200/range,sensor candidate,yes,81,PA200-altitude
+sensors/CTD/conductivity,sensor candidate,yes,0,CTD-conductivity
+sensors/CTD/device_status,sensor candidate,yes,0,CTD-device-status
+sensors/CTD/temperature,sensor candidate,yes,0,CTD-temperature
+sensors/DVL/altitude,sensor candidate,yes,0,DVL-altitude
+sensors/DVL/device_status,sensor candidate,yes,0,DVL-device-status
+sensors/DVL/error,sensor candidate,yes,0,DVL-error
+sensors/DVL/heave,sensor candidate,yes,0,DVL-heave
+sensors/DVL/range1,sensor candidate,yes,0,DVL-range1
+sensors/DVL/range2,sensor candidate,yes,0,DVL-range2
+sensors/DVL/range3,sensor candidate,yes,0,DVL-range3
+sensors/DVL/range4,sensor candidate,yes,0,DVL-range4
+sensors/DVL/surge,sensor candidate,yes,0,DVL-surge
+sensors/DVL/sway,sensor candidate,yes,0,DVL-sway
+sensors/DVL/valid,sensor candidate,yes,0,DVL-valid
+sensors/ECHOLOGGER/altitude,sensor candidate,yes,0,ECHOLOGGER-altitude
+sensors/ECHOLOGGER/device_status,sensor candidate,yes,0,ECHOLOGGER-device-status
+sensors/PINGER/device_status,sensor candidate,yes,0,PINGER-device-status
+sensors/PINGER/fromUSBL,sensor candidate,yes,0,PINGER-message-from-USBL
+sensors/PINGER/msgRecv,sensor candidate,yes,0,PINGER-message-recv
+sensors/PINGER/msgSend,sensor candidate,yes,0,PINGER-message-send
+sensors/PINGER/toUSBL,sensor candidate,yes,0,PINGER-message-to-USBL
+sensors/PINGER/x,sensor candidate,yes,0,PINGER-x
+sensors/PINGER/y,sensor candidate,yes,0,PINGER-y
+sensors/PINGER/z,sensor candidate,yes,0,PINGER-z
+sensors/measures/altitude/measure,sensor routing,yes,1,current-alt-measure
+sensors/measures/altitude/sensor,sensor routing,yes,1,current-alt-sensor
+sensors/measures/angular/measure,sensor routing,yes,1,current-ang-measure
+sensors/measures/angular/sensor,sensor routing,yes,1,current-ang-sensor
+sensors/measures/horizontal_position/measure,sensor routing,yes,1,current-hor-pos-measure
+sensors/measures/horizontal_position/sensor,sensor routing,yes,1,current-hor-pos-sensor
+sensors/measures/horizontal_velocity/measure,sensor routing,yes,1,current-hor-vel-measure
+sensors/measures/horizontal_velocity/sensor,sensor routing,yes,1,current-hor-vel-sensor
+sensors/measures/vertical_position/measure,sensor routing,yes,1,current-ver-pos-measure
+sensors/measures/vertical_position/sensor,sensor routing,yes,1,current-ver-pos-sensor
+sensors/measures/vertical_velocity/measure,sensor routing,yes,0,current-ver-vel-measure
+sensors/measures/vertical_velocity/sensor,sensor routing,yes,0,current-ver-vel-sensor
+sim/CTD/conductivity,upstream simulator candidate,yes,0,sim-CTD-conductivity
+sim/CTD/depth,upstream simulator candidate,yes,0,sim-CTD-depth
+sim/CTD/temperature,upstream simulator candidate,yes,0,sim-CTD-temperature
+sim/DVL/error,upstream simulator candidate,yes,0,sim-DVL-error
+sim/DVL/heave,upstream simulator candidate,yes,0,sim-DVL-heave
+sim/DVL/range1,upstream simulator candidate,yes,0,sim-DVL-range1
+sim/DVL/range2,upstream simulator candidate,yes,0,sim-DVL-range2
+sim/DVL/range3,upstream simulator candidate,yes,0,sim-DVL-range3
+sim/DVL/range4,upstream simulator candidate,yes,0,sim-DVL-range4
+sim/DVL/surge,upstream simulator candidate,yes,0,sim-DVL-surge
+sim/DVL/sway,upstream simulator candidate,yes,0,sim-DVL-sway
+sim/ECHOLOGGER/altitude,upstream simulator candidate,yes,0,sim-ECHOLOGGER-altitude
+sim/FOG/heading,upstream simulator candidate,yes,0,sim-FOG-heading
+sim/FOG/heading_rate,upstream simulator candidate,yes,0,sim-FOG-heading-rate
+sim/FOG/pitch,upstream simulator candidate,yes,0,sim-FOG-pitch
+sim/FOG/pitch_rate,upstream simulator candidate,yes,0,sim-FOG-pitch-rate
+sim/FOG/roll,upstream simulator candidate,yes,0,sim-FOG-roll
+sim/FOG/roll_rate,upstream simulator candidate,yes,0,sim-FOG-roll-rate
+sim/GPS_AHRS/course,upstream simulator candidate,yes,0,sim-GPS-AHRS-course
+sim/GPS_AHRS/courseAccuracy,upstream simulator candidate,yes,0,sim-GPS-AHRS-crsAccuracy
+sim/GPS_AHRS/downVel,upstream simulator candidate,yes,0,sim-GPS-AHRS-downVel
+sim/GPS_AHRS/eastVel,upstream simulator candidate,yes,0,sim-GPS-AHRS-eastVel
+sim/GPS_AHRS/groundSpeed,upstream simulator candidate,yes,0,sim-GPS-AHRS-groundSpeed
+sim/GPS_AHRS/heading,upstream simulator candidate,yes,0,sim-GPS-AHRS-heading
+sim/GPS_AHRS/heading_rate,upstream simulator candidate,yes,0,sim-GPS-AHRS-heading-rate
+sim/GPS_AHRS/heightAboveEllipsoid,upstream simulator candidate,yes,0,sim-GPS-AHRS-heightAboveEllipsoid
+sim/GPS_AHRS/heightAboveMSL,upstream simulator candidate,yes,0,sim-GPS-AHRS-heightAboveMSL
+sim/GPS_AHRS/horizontalAccuracy,upstream simulator candidate,yes,0,sim-GPS-AHRS-horAccuracy
+sim/GPS_AHRS/latitude,upstream simulator candidate,yes,0,sim-GPS-AHRS-latitude
+sim/GPS_AHRS/longitude,upstream simulator candidate,yes,0,sim-GPS-AHRS-longitude
+sim/GPS_AHRS/northVel,upstream simulator candidate,yes,0,sim-GPS-AHRS-northVel
+sim/GPS_AHRS/pitch,upstream simulator candidate,yes,0,sim-GPS-AHRS-pitch
+sim/GPS_AHRS/pitch_rate,upstream simulator candidate,yes,0,sim-GPS-AHRS-pitch-rate
+sim/GPS_AHRS/positionValidFlags,upstream simulator candidate,yes,0,sim-GPS-AHRS-positionValidFlags
+sim/GPS_AHRS/roll,upstream simulator candidate,yes,0,sim-GPS-AHRS-roll
+sim/GPS_AHRS/roll_rate,upstream simulator candidate,yes,0,sim-GPS-AHRS-roll-rate
+sim/GPS_AHRS/speed,upstream simulator candidate,yes,0,sim-GPS-AHRS-speed
+sim/GPS_AHRS/velocityAccuracy,upstream simulator candidate,yes,0,sim-GPS-AHRS-velAccuracy
+sim/GPS_AHRS/velocityValidFlags,upstream simulator candidate,yes,0,sim-GPS-AHRS-velocityValidFlags
+sim/GPS_AHRS/verticalAccuracy,upstream simulator candidate,yes,0,sim-GPS-AHRS-verAccuracy
+sim/GPS_AHRS/xAcc,upstream simulator candidate,yes,0,sim-GPS-AHRS-xAcc
+sim/GPS_AHRS/yAcc,upstream simulator candidate,yes,0,sim-GPS-AHRS-yAcc
+sim/GPS_AHRS/zAcc,upstream simulator candidate,yes,0,sim-GPS-AHRS-zAcc
+sim/PA500/altitude,upstream simulator candidate,yes,0,sim-PA500-altitude
+sim/PINGER/pinger_to_usbl,upstream simulator candidate,yes,0,sim-PINGER-to-USBL
+sim/PINGER/usbl_to_pinger,upstream simulator candidate,yes,0,sim-USBL-to-PINGER
+sim/PINGER/x,upstream simulator candidate,yes,0,sim-PINGER-x
+sim/PINGER/y,upstream simulator candidate,yes,0,sim-PINGER-y
+sim/PINGER/z,upstream simulator candidate,yes,0,sim-PINGER-z
+sim/io/analog/HFL_motor_volt/command,upstream simulator candidate,yes,0,sim-HFL-motor-volt-command
+sim/io/analog/HFR_motor_volt/command,upstream simulator candidate,yes,0,sim-HFR-motor-volt-command
+sim/io/analog/HRL_motor_volt/command,upstream simulator candidate,yes,0,sim-HRL-motor-volt-command
+sim/io/analog/HRR_motor_volt/command,upstream simulator candidate,yes,0,sim-HRR-motor-volt-command
+sim/io/analog/VFL_motor_volt/command,upstream simulator candidate,yes,0,sim-VFL-motor-volt-command
+sim/io/analog/VFR_motor_volt/command,upstream simulator candidate,yes,0,sim-VFR-motor-volt-command
+sim/io/analog/VRL_motor_volt/command,upstream simulator candidate,yes,0,sim-VRL-motor-volt-command
+sim/io/analog/VRR_motor_volt/command,upstream simulator candidate,yes,0,sim-VRR-motor-volt-command
+sim/io/analog/battery/status,upstream simulator candidate,yes,0,sim-battery
+sim/io/analog/internal_temperature/status,upstream simulator candidate,yes,0,sim-internal-temperature
+sim/io/digital/CPU2_power/command,upstream simulator candidate,yes,0,sim-CPU2-power-command
+sim/io/digital/CPU2_power/status,upstream simulator candidate,yes,0,sim-CPU2-power-status
+sim/io/digital/DVL_power/command,upstream simulator candidate,yes,0,sim-DVL-power-command
+sim/io/digital/DVL_power/status,upstream simulator candidate,yes,0,sim-DVL-power-status
+sim/io/digital/ECHOLOGGER_power/command,upstream simulator candidate,yes,0,sim-ECHOLOGGER-power-command
+sim/io/digital/ECHOLOGGER_power/status,upstream simulator candidate,yes,0,sim-ECHOLOGGER-power-status
+sim/io/digital/HFL_motor_enable/command,upstream simulator candidate,yes,0,sim-HFL-motor-enable-command
+sim/io/digital/HFL_motor_enable/status,upstream simulator candidate,yes,0,sim-HFL-motor-enable-status
+sim/io/digital/HFL_motor_fault/status,upstream simulator candidate,yes,0,sim-HFL-motor-fault-status
+sim/io/digital/HFL_motor_power/command,upstream simulator candidate,yes,0,sim-HFL-motor-power-command
+sim/io/digital/HFL_motor_power/status,upstream simulator candidate,yes,0,sim-HFL-motor-power-status
+sim/io/digital/HFR_motor_enable/command,upstream simulator candidate,yes,0,sim-HFR-motor-enable-command
+sim/io/digital/HFR_motor_enable/status,upstream simulator candidate,yes,0,sim-HFR-motor-enable-status
+sim/io/digital/HFR_motor_fault/status,upstream simulator candidate,yes,0,sim-HFR-motor-fault-status
+sim/io/digital/HFR_motor_power/command,upstream simulator candidate,yes,0,sim-HFR-motor-power-command
+sim/io/digital/HFR_motor_power/status,upstream simulator candidate,yes,0,sim-HFR-motor-power-status
+sim/io/digital/HRL_motor_enable/command,upstream simulator candidate,yes,0,sim-HRL-motor-enable-command
+sim/io/digital/HRL_motor_enable/status,upstream simulator candidate,yes,0,sim-HRL-motor-enable-status
+sim/io/digital/HRL_motor_fault/status,upstream simulator candidate,yes,0,sim-HRL-motor-fault-status
+sim/io/digital/HRL_motor_power/command,upstream simulator candidate,yes,0,sim-HRL-motor-power-command
+sim/io/digital/HRL_motor_power/status,upstream simulator candidate,yes,0,sim-HRL-motor-power-status
+sim/io/digital/HRR_motor_enable/command,upstream simulator candidate,yes,0,sim-HRR-motor-enable-command
+sim/io/digital/HRR_motor_enable/status,upstream simulator candidate,yes,0,sim-HRR-motor-enable-status
+sim/io/digital/HRR_motor_fault/status,upstream simulator candidate,yes,0,sim-HRR-motor-fault-status
+sim/io/digital/HRR_motor_power/command,upstream simulator candidate,yes,0,sim-HRR-motor-power-command
+sim/io/digital/HRR_motor_power/status,upstream simulator candidate,yes,0,sim-HRR-motor-power-status
+sim/io/digital/Light_CB_power/command,upstream simulator candidate,yes,0,sim-Light-CB-power-command
+sim/io/digital/Light_CB_power/status,upstream simulator candidate,yes,0,sim-Light-CB-power-status
+sim/io/digital/Light_FB_power/command,upstream simulator candidate,yes,0,sim-Light-FB-power-command
+sim/io/digital/Light_FB_power/status,upstream simulator candidate,yes,0,sim-Light-FB-power-status
+sim/io/digital/Light_FU_power/command,upstream simulator candidate,yes,0,sim-Light-FU-power-command
+sim/io/digital/Light_FU_power/status,upstream simulator candidate,yes,0,sim-Light-FU-power-status
+sim/io/digital/PA500_power/command,upstream simulator candidate,yes,0,sim-PA500-power-command
+sim/io/digital/PA500_power/status,upstream simulator candidate,yes,0,sim-PA500-power-status
+sim/io/digital/PINGER_power/command,upstream simulator candidate,yes,0,sim-PINGER-power-command
+sim/io/digital/PINGER_power/status,upstream simulator candidate,yes,0,sim-PINGER-power-status
+sim/io/digital/POE_power/command,upstream simulator candidate,yes,0,sim-POE-power-command
+sim/io/digital/POE_power/status,upstream simulator candidate,yes,0,sim-POE-power-status
+sim/io/digital/VFL_motor_enable/command,upstream simulator candidate,yes,0,sim-VFL-motor-enable-command
+sim/io/digital/VFL_motor_enable/status,upstream simulator candidate,yes,0,sim-VFL-motor-enable-status
+sim/io/digital/VFL_motor_fault/status,upstream simulator candidate,yes,0,sim-VFL-motor-fault-status
+sim/io/digital/VFL_motor_power/command,upstream simulator candidate,yes,0,sim-VFL-motor-power-command
+sim/io/digital/VFL_motor_power/status,upstream simulator candidate,yes,0,sim-VFL-motor-power-status
+sim/io/digital/VFR_motor_enable/command,upstream simulator candidate,yes,0,sim-VFR-motor-enable-command
+sim/io/digital/VFR_motor_enable/status,upstream simulator candidate,yes,0,sim-VFR-motor-enable-status
+sim/io/digital/VFR_motor_fault/status,upstream simulator candidate,yes,0,sim-VFR-motor-fault-status
+sim/io/digital/VFR_motor_power/command,upstream simulator candidate,yes,0,sim-VFR-motor-power-command
+sim/io/digital/VFR_motor_power/status,upstream simulator candidate,yes,0,sim-VFR-motor-power-status
+sim/io/digital/VRL_motor_enable/command,upstream simulator candidate,yes,0,sim-VRL-motor-enable-command
+sim/io/digital/VRL_motor_enable/status,upstream simulator candidate,yes,0,sim-VRL-motor-enable-status
+sim/io/digital/VRL_motor_fault/status,upstream simulator candidate,yes,0,sim-VRL-motor-fault-status
+sim/io/digital/VRL_motor_power/command,upstream simulator candidate,yes,0,sim-VRL-motor-power-command
+sim/io/digital/VRL_motor_power/status,upstream simulator candidate,yes,0,sim-VRL-motor-power-status
+sim/io/digital/VRR_motor_enable/command,upstream simulator candidate,yes,0,sim-VRR-motor-enable-command
+sim/io/digital/VRR_motor_enable/status,upstream simulator candidate,yes,0,sim-VRR-motor-enable-status
+sim/io/digital/VRR_motor_fault/status,upstream simulator candidate,yes,0,sim-VRR-motor-fault-status
+sim/io/digital/VRR_motor_power/command,upstream simulator candidate,yes,0,sim-VRR-motor-power-command
+sim/io/digital/VRR_motor_power/status,upstream simulator candidate,yes,0,sim-VRR-motor-power-status
+sim/motion/VHFL,upstream simulator candidate,yes,0,sim-VHFL
+sim/motion/VHFR,upstream simulator candidate,yes,0,sim-VHFR
+sim/motion/VHRL,upstream simulator candidate,yes,0,sim-VHRL
+sim/motion/VHRR,upstream simulator candidate,yes,0,sim-VHRR
+sim/motion/VVFL,upstream simulator candidate,yes,0,sim-VVFL
+sim/motion/VVFR,upstream simulator candidate,yes,0,sim-VVFR
+sim/motion/VVRL,upstream simulator candidate,yes,0,sim-VVRL
+sim/motion/VVRR,upstream simulator candidate,yes,0,sim-VVRR
+sim/motion/a,upstream simulator candidate,yes,0,sim-a
+sim/motion/p,upstream simulator candidate,yes,0,sim-p
+sim/motion/pDot,upstream simulator candidate,yes,0,sim-pDot
+sim/motion/phi,upstream simulator candidate,yes,0,sim-phi
+sim/motion/psi,upstream simulator candidate,yes,0,sim-psi
+sim/motion/q,upstream simulator candidate,yes,0,sim-q
+sim/motion/qDot,upstream simulator candidate,yes,0,sim-qDot
+sim/motion/r,upstream simulator candidate,yes,0,sim-r
+sim/motion/rDot,upstream simulator candidate,yes,0,sim-rDot
+sim/motion/theta,upstream simulator candidate,yes,0,sim-theta
+sim/motion/u,upstream simulator candidate,yes,0,sim-u
+sim/motion/v,upstream simulator candidate,yes,0,sim-v
+sim/motion/w,upstream simulator candidate,yes,0,sim-w
+sim/motion/x,upstream simulator candidate,yes,0,sim-x
+sim/motion/xAcc,upstream simulator candidate,yes,0,sim-xAcc
+sim/motion/xDot,upstream simulator candidate,yes,0,sim-xDot
+sim/motion/y,upstream simulator candidate,yes,0,sim-y
+sim/motion/yAcc,upstream simulator candidate,yes,0,sim-yAcc
+sim/motion/yDot,upstream simulator candidate,yes,0,sim-yDot
+sim/motion/z,upstream simulator candidate,yes,0,sim-z
+sim/motion/zAcc,upstream simulator candidate,yes,0,sim-zAcc
+sim/motion/zDot,upstream simulator candidate,yes,0,sim-zDot
+sim/test/force_no_ethernet,upstream simulator candidate,yes,0,force-no-ethernet
+thrusters/EnableCommand1,thruster enable command,yes,0,thruster-HR-enable-command
+thrusters/EnableCommand2,thruster enable command,yes,0,thruster-HL-enable-command
+thrusters/EnableCommand3,thruster enable command,yes,0,thruster-VF-enable-command
+thrusters/EnableCommand4,thruster enable command,yes,0,thruster-VR-enable-command
+thrusters/EnableCommand5,thruster enable command,yes,0,thruster-BOW-enable-command
+thrusters/EnableCommand6,thruster enable command,yes,0,thruster-STERN-enable-command
+thrusters/EnableStatus1,thruster enable status,yes,14,thruster-HR-enable-status
+thrusters/EnableStatus2,thruster enable status,yes,14,thruster-HL-enable-status
+thrusters/EnableStatus3,thruster enable status,yes,14,thruster-VF-enable-status
+thrusters/EnableStatus4,thruster enable status,yes,13,thruster-VR-enable-status
+thrusters/EnableStatus5,thruster enable status,yes,13,thruster-BOW-enable-status
+thrusters/EnableStatus6,thruster enable status,yes,13,thruster-STERN-enable-status
+thrusters/VelocityReference1,thruster reference,yes,80,thruster-HR-ref
+thrusters/VelocityReference2,thruster reference,yes,80,thruster-HL-ref
+thrusters/VelocityReference3,thruster reference,yes,80,thruster-VF-ref
+thrusters/VelocityReference4,thruster reference,yes,80,thruster-VR-ref
+thrusters/VelocityReference5,thruster reference,yes,80,thruster-BOW-ref
+thrusters/VelocityReference6,thruster reference,yes,80,thruster-STERN-ref
+us_imu/courseAccuracy,sensor candidate,yes,0,GPS-AHRS-crsAccuracy
+us_imu/downVelocity,sensor candidate,yes,0,GPS-AHRS-downVel
+us_imu/eastVelocity,sensor candidate,yes,0,GPS-AHRS-eastVel
+us_imu/groundSpeed,sensor candidate,yes,0,GPS-AHRS-groundSpeed
+us_imu/heading,sensor candidate,yes,0,GPS-AHRS-course
+us_imu/heightAboveEllipsoid,sensor candidate,yes,0,GPS-AHRS-heightAboveEllipsoid
+us_imu/heightAboveMSL,sensor candidate,yes,0,GPS-AHRS-heightAboveMSL
+us_imu/horizontalAccuracy,sensor candidate,yes,0,GPS-AHRS-horAccuracy
+us_imu/latitude,sensor candidate,yes,81,GPS-AHRS-latitude
+us_imu/longitude,sensor candidate,yes,81,GPS-AHRS-longitude
+us_imu/northVelocity,sensor candidate,yes,0,GPS-AHRS-northVel
+us_imu/pitch,sensor candidate,yes,81,GPS-AHRS-pitch
+us_imu/roll,sensor candidate,yes,81,GPS-AHRS-roll
+us_imu/scaledAccelX,sensor candidate,yes,0,GPS-AHRS-xAcc
+us_imu/scaledAccelY,sensor candidate,yes,0,GPS-AHRS-yAcc
+us_imu/scaledAccelZ,sensor candidate,yes,0,GPS-AHRS-zAcc
+us_imu/scaledGyroX,sensor candidate,yes,0,GPS-AHRS-pitch-rate | GPS-AHRS-roll-rate
+us_imu/scaledGyroZ,sensor candidate,yes,0,GPS-AHRS-heading-rate
+us_imu/speed,sensor candidate,yes,0,GPS-AHRS-speed
+us_imu/velocityAccuracy,sensor candidate,yes,0,GPS-AHRS-velAccuracy
+us_imu/verticalAccuracy,sensor candidate,yes,0,GPS-AHRS-verAccuracy
+us_imu/x,sensor candidate,yes,0,GPS-AHRS-x
+us_imu/y,sensor candidate,yes,0,GPS-AHRS-y
+us_imu/yaw,sensor candidate,yes,81,GPS-AHRS-heading

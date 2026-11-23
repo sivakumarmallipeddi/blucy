@@ -1,0 +1,10 @@
+# Nested upstream firmware checkout (its own git repo; kept local only)
+/firmware/
+# Generated build outputs
+build/
+/gazebo/plugins/lib/
+*.so
+*.o
+*.a
+__pycache__/
+*.pyc

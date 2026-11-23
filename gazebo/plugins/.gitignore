@@ -1,0 +1,24 @@
+# Build artifacts (CMake generated, can be rebuilt)
+build/
+
+# Compiled binaries (auto-generated from source)
+lib/*.so
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.o
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Keep everything else (source code, CMakeLists.txt, documentation)
+!src/
+!*.cc
+!*.hh
+!CMakeLists.txt
+!*.md
