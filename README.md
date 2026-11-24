@@ -88,8 +88,10 @@ The altimeter, orientation, miniSVS and direct DVL paths have passed isolated
 router tests. The angular router incorrectly maps both roll and pitch rates to
 gyro X; the MicroStrain probe preserves and reports this behavior. The DVL path bypasses INS fusion.
 The FOG heading and axis conventions are simulation assumptions, not verified
-real-device calibration. The bridges use Gazebo simulation time rather than
-the firmware clock. Real sensor behavior and complete closed-loop operation
+real-device calibration. The bridges use Gazebo simulation time by default;
+`--clock firmware` stamps with the firmware clock instead (see the
+[firmware clock mode](WORKFLOW_A_GUIDE.md#firmware-clock-mode-for-the-sensor-bridges)),
+but that mode has not yet run with the real firmware routers. Real sensor behavior and complete closed-loop operation
 remain unverified. The altitude router also has a known pitch-correction defect;
 see [ALTITUDE_ROUTER_ISSUE.txt](ALTITUDE_ROUTER_ISSUE.txt).
 

@@ -796,8 +796,56 @@ prints `Open-loop clock probe passed for 8 seconds.` followed by
 `Private subscriber verified all three orientation topics against firmware
 timestamps.`
 
-Limitations: this is not lockstep, it covers orientation only, and the
-production bridges still use Gazebo simulation time.
+Limitations: this is not lockstep and it covers orientation only. The sensor
+bridges now have the same stamping as an option; see below.
+
+### Firmware clock mode for the sensor bridges
+
+All four sensor bridges (altimeter, orientation with MicroStrain gyro, miniSVS
+with miniCT, DVL) accept `--clock firmware`. The default, `--clock
+simulation`, keeps the previous Gazebo-simulation-millisecond timestamps, so
+existing tests behave as before. The shared code is
+[firmware_clock.hh](mqtt_bridge/firmware_clock.hh) and is unit-tested in
+[test_firmware_clock.cc](mqtt_bridge/test_firmware_clock.cc).
+
+In firmware mode each bridge also subscribes to `clock/timestamp` on its
+broker and to Gazebo's world statistics. It replaces the timestamp field of
+every payload with the latest firmware clock value. A sample is **held back**
+(not published) while:
+
+- the firmware clock has not advanced yet, has stalled for over 1 s, or has
+  just restarted;
+- Gazebo is paused, its statistics are missing, or its speed is still being
+  measured after start or play;
+- Gazebo's speed is outside `--min-rate`/`--max-rate` (defaults 0.95–1.05);
+- the sample's simulation time is over 1 s from the world statistics.
+
+Unlike the probe, the bridges keep running and resume when conditions recover.
+Each bridge logs every change ("holding samples: …" or "firmware clock
+timestamps active") on stderr. The 30 s no-data watchdog does not count time
+while Gazebo is paused. Timestamps follow the firmware clock's 100 ms steps.
+
+**Rendering speed on WSL.** With software rendering (llvmpipe), the lidar
+sensors render once the altimeter and DVL bridges subscribe, and Gazebo fell
+to about 0.91–0.94, so the bridges held most samples. WSL exposes the GPU
+through Mesa's D3D12 driver. Ogre-Next needs OpenGL 4.3 while D3D12 reports
+4.2, so it crashes unless the version is overridden; with the override it ran
+with identical altimeter readings at about 0.98–0.99. `launch_gazebo.sh` now
+sets these variables for headless (`-s`) runs on WSL; set `BLUCY_WSL_GPU=0` to
+disable. The GUI was not tested with them. The older `ogre` engine crashed.
+
+**Smoke test (2026-11-24, no Docker or real-time scheduling):** private broker,
+fake clock publisher, private-partition Gazebo with GPU rendering, all four
+bridges in firmware mode, Gazebo paused for 6 s mid-run:
+
+- 1,666 samples on 13 topics; every timestamp was a published clock value;
+- no samples while paused; publishing resumed after play (798 samples);
+- all bridges stayed running.
+
+The same test in simulation mode gave Gazebo-millisecond timestamps and no
+clock messages, as before. The bridges have not yet run with the real
+firmware clock and routers; that needs the combined test with `Clock.out`,
+which uses real-time scheduling.
 
 ### miniSVS pressure and sound speed bridge
 

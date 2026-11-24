@@ -1,4 +1,5 @@
 #include "orientation_message.hh"
+#include "firmware_clock.hh"
 
 #include <ignition/transport/Node.hh>
 #include <mosquitto.h>
@@ -26,8 +27,8 @@ void HandleSignal(int) { interrupted = 1; }
 class OrientationBridge
 {
 public:
-  explicit OrientationBridge(const std::string &socket, bool withMicrostrain)
-      : withMicrostrain(withMicrostrain)
+  OrientationBridge(blucy::FirmwareClock &clock, const std::string &socket, bool withMicrostrain)
+      : clock(clock), withMicrostrain(withMicrostrain)
   {
     if (mosquitto_lib_init() != MOSQ_ERR_SUCCESS)
       throw std::runtime_error("Failed to initialize Mosquitto");
@@ -39,6 +40,7 @@ public:
     }
     mosquitto_connect_callback_set(client.get(), OnConnect);
     mosquitto_disconnect_callback_set(client.get(), OnDisconnect);
+    mosquitto_message_callback_set(client.get(), OnMessage);
     int result = mosquitto_connect(client.get(), socket.c_str(), 0, 60);
     if (result == MOSQ_ERR_SUCCESS)
       result = mosquitto_loop_start(client.get());
@@ -87,6 +89,8 @@ public:
       Fail(std::string("Invalid IMU message: ") + problem.what());
       return;
     }
+    if (!Restamp(payloads.data(), payloads.size(), imu.header(), lastMessage))
+      return;
     if (!Publish(kTopics, payloads))
       return;
     std::lock_guard<std::mutex> lock(mutex);
@@ -102,6 +106,8 @@ public:
       Fail(std::string("Invalid MicroStrain IMU message: ") + problem.what());
       return;
     }
+    if (!Restamp(payloads.data(), payloads.size(), imu.header(), lastGyroMessage))
+      return;
     if (!Publish(kGyroTopics, payloads))
       return;
     std::lock_guard<std::mutex> lock(mutex);
@@ -113,6 +119,11 @@ public:
     std::lock_guard<std::mutex> lock(mutex);
     if (!error.empty())
       throw std::runtime_error(error);
+    if (clock.HoldWatchdog())
+    {
+      lastMessage = std::chrono::steady_clock::now();
+      lastGyroMessage = std::chrono::steady_clock::now();
+    }
     if (std::chrono::steady_clock::now() - lastMessage > std::chrono::seconds(30))
       throw std::runtime_error("No IMU message received for 30 seconds");
     if (withMicrostrain && std::chrono::steady_clock::now() - lastGyroMessage > std::chrono::seconds(30))
@@ -137,11 +148,14 @@ private:
     return true;
   }
 
-  static void OnConnect(struct mosquitto *, void *data, int result)
+  static void OnConnect(struct mosquitto *mqtt, void *data, int result)
   {
     auto &bridge = *static_cast<OrientationBridge *>(data);
     std::lock_guard<std::mutex> lock(bridge.mutex);
-    if (result == 0)
+    if (result == 0 && bridge.clock.Enabled() &&
+        mosquitto_subscribe(mqtt, nullptr, blucy::kFirmwareClockTopic, 0) != MOSQ_ERR_SUCCESS)
+      bridge.error = "MQTT firmware clock subscription failed";
+    else if (result == 0)
       bridge.connected = true;
     else
       bridge.error = "MQTT broker rejected connection: " + std::to_string(result);
@@ -158,6 +172,37 @@ private:
     bridge.condition.notify_all();
   }
 
+  static void OnMessage(struct mosquitto *, void *data, const struct mosquitto_message *message)
+  {
+    auto &bridge = *static_cast<OrientationBridge *>(data);
+    if (message && message->topic && message->payload && message->payloadlen > 0 &&
+        std::string(message->topic) == blucy::kFirmwareClockTopic)
+      bridge.clock.OnClockPayload(
+          std::string(static_cast<const char *>(message->payload), message->payloadlen));
+  }
+
+  // Restamps payloads with the firmware clock (firmware mode). Returns false
+  // if the sample is held back or invalid; the no-data watchdog still counts
+  // the sample as received.
+  template <typename... Last>
+  bool Restamp(std::string *payloads, std::size_t count, const ignition::msgs::Header &header,
+               Last &...last)
+  {
+    try
+    {
+      if (clock.Apply(payloads, count, header))
+        return true;
+    }
+    catch (const std::invalid_argument &problem)
+    {
+      Fail(std::string("Firmware clock restamp failed: ") + problem.what());
+      return false;
+    }
+    std::lock_guard<std::mutex> lock(mutex);
+    ((last = std::chrono::steady_clock::now()), ...);
+    return false;
+  }
+
   void Fail(const std::string &message)
   {
     std::lock_guard<std::mutex> lock(mutex);
@@ -166,6 +211,7 @@ private:
     condition.notify_all();
   }
 
+  blucy::FirmwareClock &clock;
   std::unique_ptr<struct mosquitto, decltype(&mosquitto_destroy)> client{nullptr, mosquitto_destroy};
   std::mutex mutex;
   std::condition_variable condition;
@@ -180,22 +226,27 @@ private:
 
 int main(int argc, char **argv)
 {
-  if ((argc != 3 && argc != 4) || std::string(argv[1]) != "--socket" ||
-      (argc == 4 && std::string(argv[3]) != "--with-microstrain"))
+  blucy::BridgeOptions options;
+  try { options = blucy::ParseBridgeOptions(argc, argv, "--with-microstrain"); }
+  catch (const std::invalid_argument &problem)
   {
-    std::cerr << "Usage: " << argv[0] << " --socket <local-test-broker-socket> [--with-microstrain]\n";
+    std::cerr << problem.what() << '\n' << blucy::BridgeUsage(argv[0], "--with-microstrain");
     return 2;
   }
   std::signal(SIGINT, HandleSignal);
   std::signal(SIGTERM, HandleSignal);
   try
   {
-    OrientationBridge bridge(argv[2], argc == 4);
+    blucy::FirmwareClock clock(options.clockMode, options.minRate, options.maxRate, "orientation bridge");
+    OrientationBridge bridge(clock, options.socket, options.flag);
     bridge.WaitForConnection();
     ignition::transport::Node node;
     if (!node.Subscribe(kGazeboTopic, &OrientationBridge::OnImu, &bridge))
       throw std::runtime_error("Failed to subscribe to Gazebo IMU topic");
-    if (argc == 4 && !node.Subscribe(kMicrostrainTopic, &OrientationBridge::OnGyro, &bridge))
+    if (clock.Enabled() &&
+        !node.Subscribe(blucy::kGazeboStatsTopic, &blucy::FirmwareClock::OnStats, &clock))
+      throw std::runtime_error("Failed to subscribe to Gazebo world statistics");
+    if (options.flag && !node.Subscribe(kMicrostrainTopic, &OrientationBridge::OnGyro, &bridge))
       throw std::runtime_error("Failed to subscribe to Gazebo MicroStrain IMU topic");
     while (!interrupted)
     {

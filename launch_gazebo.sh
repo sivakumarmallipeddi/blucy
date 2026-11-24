@@ -10,6 +10,21 @@ for library in libApplyBuoyancySystem.so libApplyHydrodynamicSystem.so libApplyT
   fi
 done
 
+# WSL: render sensors on the GPU (Mesa D3D12) for headless servers. Software
+# rendering (llvmpipe) slows Gazebo below real time once the lidar sensors
+# have subscribers. Ogre-Next needs OpenGL 4.3; D3D12 reports 4.2, and the
+# override was tested to work. The GUI is not covered. Opt out with BLUCY_WSL_GPU=0.
+server_only=0
+for argument in "$@"; do
+  if [ "$argument" = "-s" ]; then server_only=1; fi
+done
+if [ "$server_only" = 1 ] && [ -e /dev/dxg ] && [ "${BLUCY_WSL_GPU:-1}" != 0 ]; then
+  export GALLIUM_DRIVER="${GALLIUM_DRIVER:-d3d12}"
+  export MESA_D3D12_DEFAULT_ADAPTER_NAME="${MESA_D3D12_DEFAULT_ADAPTER_NAME:-NVIDIA}"
+  export MESA_GL_VERSION_OVERRIDE="${MESA_GL_VERSION_OVERRIDE:-4.3}"
+  echo "launch_gazebo.sh: WSL GPU rendering enabled (set BLUCY_WSL_GPU=0 to disable)" >&2
+fi
+
 export IGN_GAZEBO_RESOURCE_PATH="$root/gazebo${IGN_GAZEBO_RESOURCE_PATH:+:$IGN_GAZEBO_RESOURCE_PATH}"
 export IGN_GAZEBO_SYSTEM_PLUGIN_PATH="$plugins${IGN_GAZEBO_SYSTEM_PLUGIN_PATH:+:$IGN_GAZEBO_SYSTEM_PLUGIN_PATH}"
 exec ign gazebo "$@" "$root/gazebo/worlds/underwater.world"

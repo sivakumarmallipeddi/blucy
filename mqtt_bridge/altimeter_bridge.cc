@@ -1,4 +1,5 @@
 #include "altimeter_message.hh"
+#include "firmware_clock.hh"
 
 #include <ignition/transport/Node.hh>
 #include <mosquitto.h>
@@ -32,7 +33,7 @@ std::string MqttError(int code)
 class AltimeterBridge
 {
 public:
-  explicit AltimeterBridge(const std::string &socket)
+  AltimeterBridge(blucy::FirmwareClock &clock, const std::string &socket) : clock(clock)
   {
     if (mosquitto_lib_init() != MOSQ_ERR_SUCCESS)
       throw std::runtime_error("Failed to initialize Mosquitto");
@@ -46,6 +47,7 @@ public:
     }
     mosquitto_connect_callback_set(client.get(), OnConnect);
     mosquitto_disconnect_callback_set(client.get(), OnDisconnect);
+    mosquitto_message_callback_set(client.get(), OnMessage);
     const int result = mosquitto_connect(client.get(), socket.c_str(), 0, 60);
     if (result != MOSQ_ERR_SUCCESS)
     {
@@ -106,6 +108,8 @@ public:
       Fail(std::string("Invalid altimeter scan: ") + error.what());
       return;
     }
+    if (!Restamp(&payload, 1, scan.header(), lastScan))
+      return;
 
     const int result = mosquitto_publish(client.get(), nullptr, kMqttTopic,
                                          static_cast<int>(payload.size()), payload.data(), 1, false);
@@ -126,16 +130,23 @@ public:
     std::lock_guard<std::mutex> lock(mutex);
     if (!error.empty())
       throw std::runtime_error(error);
+    if (clock.HoldWatchdog())
+    {
+      lastScan = std::chrono::steady_clock::now();
+    }
     if (std::chrono::steady_clock::now() - lastScan > std::chrono::seconds(30))
       throw std::runtime_error("No altimeter scan received for 30 seconds");
   }
 
 private:
-  static void OnConnect(struct mosquitto *, void *data, int result)
+  static void OnConnect(struct mosquitto *mqtt, void *data, int result)
   {
     auto &bridge = *static_cast<AltimeterBridge *>(data);
     std::lock_guard<std::mutex> lock(bridge.mutex);
-    if (result == 0)
+    if (result == 0 && bridge.clock.Enabled() &&
+        mosquitto_subscribe(mqtt, nullptr, blucy::kFirmwareClockTopic, 0) != MOSQ_ERR_SUCCESS)
+      bridge.error = "MQTT firmware clock subscription failed";
+    else if (result == 0)
       bridge.connected = true;
     else
       bridge.error = "MQTT broker rejected connection: " + std::to_string(result);
@@ -152,6 +163,37 @@ private:
     bridge.condition.notify_all();
   }
 
+  static void OnMessage(struct mosquitto *, void *data, const struct mosquitto_message *message)
+  {
+    auto &bridge = *static_cast<AltimeterBridge *>(data);
+    if (message && message->topic && message->payload && message->payloadlen > 0 &&
+        std::string(message->topic) == blucy::kFirmwareClockTopic)
+      bridge.clock.OnClockPayload(
+          std::string(static_cast<const char *>(message->payload), message->payloadlen));
+  }
+
+  // Restamps payloads with the firmware clock (firmware mode). Returns false
+  // if the sample is held back or invalid; the no-data watchdog still counts
+  // the sample as received.
+  template <typename... Last>
+  bool Restamp(std::string *payloads, std::size_t count, const ignition::msgs::Header &header,
+               Last &...last)
+  {
+    try
+    {
+      if (clock.Apply(payloads, count, header))
+        return true;
+    }
+    catch (const std::invalid_argument &problem)
+    {
+      Fail(std::string("Firmware clock restamp failed: ") + problem.what());
+      return false;
+    }
+    std::lock_guard<std::mutex> lock(mutex);
+    ((last = std::chrono::steady_clock::now()), ...);
+    return false;
+  }
+
   void Fail(const std::string &message)
   {
     std::lock_guard<std::mutex> lock(mutex);
@@ -160,6 +202,7 @@ private:
     condition.notify_all();
   }
 
+  blucy::FirmwareClock &clock;
   std::unique_ptr<struct mosquitto, decltype(&mosquitto_destroy)> client{nullptr, mosquitto_destroy};
   std::mutex mutex;
   std::condition_variable condition;
@@ -174,9 +217,11 @@ private:
 
 int main(int argc, char **argv)
 {
-  if (argc != 3 || std::string(argv[1]) != "--socket")
+  blucy::BridgeOptions options;
+  try { options = blucy::ParseBridgeOptions(argc, argv, nullptr); }
+  catch (const std::invalid_argument &problem)
   {
-    std::cerr << "Usage: " << argv[0] << " --socket <local-test-broker-socket>\n";
+    std::cerr << problem.what() << '\n' << blucy::BridgeUsage(argv[0], nullptr);
     return 2;
   }
   std::signal(SIGINT, HandleSignal);
@@ -184,11 +229,15 @@ int main(int argc, char **argv)
 
   try
   {
-    AltimeterBridge bridge(argv[2]);
+    blucy::FirmwareClock clock(options.clockMode, options.minRate, options.maxRate, "altimeter bridge");
+    AltimeterBridge bridge(clock, options.socket);
     bridge.WaitForConnection();
     ignition::transport::Node node;
     if (!node.Subscribe(kGazeboTopic, &AltimeterBridge::OnScan, &bridge))
       throw std::runtime_error("Failed to subscribe to Gazebo altimeter topic");
+    if (clock.Enabled() &&
+        !node.Subscribe(blucy::kGazeboStatsTopic, &blucy::FirmwareClock::OnStats, &clock))
+      throw std::runtime_error("Failed to subscribe to Gazebo world statistics");
     while (!interrupted)
     {
       bridge.CheckStatus();
