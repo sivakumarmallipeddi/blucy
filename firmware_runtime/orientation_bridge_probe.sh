@@ -1,10 +1,38 @@
 #!/usr/bin/env bash
 set -eu
 combined="${1:?Expected combined-mode flag}"
+firmware_clock="${2:-0}"
+if [ "$firmware_clock" != 0 ] && [ "$firmware_clock" != 1 ]; then
+  echo "Invalid firmware-clock flag: $firmware_clock" >&2
+  exit 2
+fi
 if [ "$combined" != 0 ] && [ "$combined" != 1 ] && [ "$combined" != 2 ] && [ "$combined" != 3 ] && [ "$combined" != 4 ] && [ "$combined" != 5 ]; then
   echo "Invalid combined-mode flag: $combined" >&2
   exit 2
 fi
+
+# In firmware clock mode, every sensor input must carry a timestamp that
+# Clock.out actually published, and the clock must still be running.
+check_firmware_clock() {
+  if [ "$firmware_clock" != 1 ]; then return 0; fi
+  if ! kill -0 "$clock" 2>/dev/null; then
+    cat /tmp/clock.log >&2; echo "Firmware clock exited during the test." >&2; return 1
+  fi
+  awk '
+    $1 == "clock/timestamp" { clocks[$2] = 1; next }
+    $1 ~ /^(ib_ins\/(roll|pitch|heading)|pa200\/range|miniSVS\/(pressure|soundSpeed)|miniCT\/(temperature|conductivity)|us_imu\/scaledGyro[XYZ]|sensors\/DVL\/(surge|sway))$/ {
+      inputs++; topics[$1] = 1
+      if (!($3 in clocks)) { bad++; if (bad <= 3) print "Not a firmware clock value: " $0 }
+    }
+    END {
+      n = 0; for (t in topics) n++
+      printf "Firmware clock: %d sensor inputs on %d topics, %d not matching a published clock value.\n", inputs, n, bad
+      exit (inputs == 0 || bad > 0)
+    }
+  ' /tmp/output.log || { echo "Firmware clock timestamp check failed." >&2; return 1; }
+  echo "Firmware clock mode passed: sensor inputs carry firmware clock timestamps."
+}
+finish() { check_firmware_clock; exit $?; }
 
 base=/firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_Ang
 mkdir -p /tmp/router
@@ -36,7 +64,20 @@ if [ "$combined" -ge 3 ]; then
   chmod u+x /tmp/horizontal/router
   sed -i -E 's/^(Broker-address:|Ground-Broker-address:)[[:space:]]+.*/\1 127.0.0.1/' /tmp/horizontal/config/topics.cfg
 fi
-printf 'listener 1883 127.0.0.1\nlistener 0 /bridge/mqtt.sock\nallow_anonymous true\n' > /tmp/mosquitto.conf
+if [ "$firmware_clock" = 1 ]; then
+  # Firmware clock mode runs as root with SYS_NICE only (bounded real-time
+  # scheduling for Clock.out), like run_clock_orientation_probe.sh.
+  base=/firmware/wsl-drone-home/rob/Roboworld/sushidrop/Clock
+  mkdir -p /tmp/clock
+  cp "$base/bin/x86/Sushidrop/Clock.out" /tmp/clock/clock
+  cp -R "$base/robots/sushidrop/config" /tmp/clock/config
+  chmod u+x /tmp/clock/clock
+  sed -i -E 's/^(Broker-address:|Ground-Broker-address:)[[:space:]]+.*/\1 127.0.0.1/' /tmp/clock/config/topics.cfg
+  printf 'user root\n' > /tmp/mosquitto.conf
+else
+  : > /tmp/mosquitto.conf
+fi
+printf 'listener 1883 127.0.0.1\nlistener 0 /bridge/mqtt.sock\nallow_anonymous true\n' >> /tmp/mosquitto.conf
 pids=()
 cleanup() {
   for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
@@ -51,6 +92,7 @@ for attempt in {1..100}; do
   if [ "$attempt" -eq 100 ]; then cat /tmp/broker.log >&2; exit 1; fi
   sleep 0.1
 done
+if [ "$firmware_clock" = 1 ]; then chmod 777 /bridge/mqtt.sock; fi
 stdbuf -oL mosquitto_sub -h 127.0.0.1 -t 'ib_ins/roll' -t 'ib_ins/pitch' \
   -t 'ib_ins/heading' -t 'NGC/pose/phi/raw' -t 'NGC/pose/phi/actual' \
   -t 'NGC/pose/theta/raw' -t 'NGC/pose/theta/actual' \
@@ -66,9 +108,24 @@ stdbuf -oL mosquitto_sub -h 127.0.0.1 -t 'ib_ins/roll' -t 'ib_ins/pitch' \
   -t 'sensors/DVL/surge' -t 'sensors/DVL/sway' \
   -t 'sensors/measures/horizontal_velocity/sensor' \
   -t 'NGC/velocity/body/u/raw' -t 'NGC/velocity/body/u/actual' \
-  -t 'NGC/velocity/body/v/raw' -t 'NGC/velocity/body/v/actual' -v > /tmp/output.log 2>&1 &
+  -t 'NGC/velocity/body/v/raw' -t 'NGC/velocity/body/v/actual' \
+  -t 'clock/timestamp' -v > /tmp/output.log 2>&1 &
 subscriber=$!
 pids+=("$subscriber")
+if [ "$firmware_clock" = 1 ]; then
+  (cd /tmp/clock && exec ./clock /tmp/clock/config/) > /tmp/clock.log 2>&1 &
+  clock=$!
+  pids+=("$clock")
+  for attempt in {1..100}; do
+    if grep -q '^clock/timestamp ' /tmp/output.log; then break; fi
+    if ! kill -0 "$clock" 2>/dev/null || [ "$attempt" -eq 100 ]; then
+      cat /tmp/clock.log >&2
+      echo "Firmware clock did not start (it needs bounded real-time scheduling)." >&2
+      exit 1
+    fi
+    sleep 0.1
+  done
+fi
 /tmp/router/router /tmp/router/config/ > /tmp/router.log 2>&1 &
 router=$!
 pids+=("$router")
@@ -158,7 +215,7 @@ if [ "$orientation_found" -ne 1 ]; then
   echo "No matching orientation messages reached the router." >&2
   exit 1
 fi
-if [ "$combined" -eq 0 ]; then exit 0; fi
+if [ "$combined" -eq 0 ]; then finish; fi
 touch /bridge/orientation_ready
 
 altitude_found=0
@@ -205,7 +262,7 @@ if [ "$altitude_found" -ne 1 ]; then
   echo "No matching altitude and recent live roll reached both routers." >&2
   exit 1
 fi
-if [ "$combined" -eq 1 ]; then exit 0; fi
+if [ "$combined" -eq 1 ]; then finish; fi
 for attempt in {1..300}; do
   if awk '
     $1 == "miniSVS/pressure" && $4 == 1 { pressure[$3]=$2; input[$3]=$0 }
@@ -240,7 +297,7 @@ if [ "$mini_svs_found" -ne 1 ]; then
   echo "No matching miniSVS readings reached the vertical router." >&2
   exit 1
 fi
-if [ "$combined" -eq 2 ]; then exit 0; fi
+if [ "$combined" -eq 2 ]; then finish; fi
 dvl_found=0
 for attempt in {1..300}; do
   if awk '
@@ -288,7 +345,7 @@ if [ "$combined" -eq 3 ]; then
     echo "Unexpected miniCT telemetry in DVL-only mode." >&2
     exit 1
   fi
-  exit 0
+  finish
 fi
 mini_ct_found=0
 for attempt in {1..300}; do
@@ -321,7 +378,7 @@ if [ "$combined" -eq 4 ]; then
     echo "Unexpected MicroStrain gyro telemetry in miniCT-only mode." >&2
     exit 1
   fi
-  exit 0
+  finish
 fi
 
 for attempt in {1..300}; do
@@ -361,7 +418,7 @@ for attempt in {1..300}; do
       }
       exit 1
     }
-  ' /tmp/output.log; then exit 0; fi
+  ' /tmp/output.log; then finish; fi
   if ! kill -0 "$router" 2>/dev/null || ! kill -0 "$subscriber" 2>/dev/null; then break; fi
   sleep 0.1
 done

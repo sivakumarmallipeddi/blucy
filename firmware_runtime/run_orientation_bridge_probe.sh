@@ -1,20 +1,33 @@
 #!/usr/bin/env bash
 set -eu
-combined=0
-if [ "$#" -eq 1 ] && [ "$1" = "--with-altimeter" ]; then
-  combined=1
-elif [ "$#" -eq 1 ] && [ "$1" = "--with-mini-svs" ]; then
-  combined=2
-elif [ "$#" -eq 1 ] && [ "$1" = "--with-dvl" ]; then
-  combined=3
-elif [ "$#" -eq 1 ] && [ "$1" = "--with-mini-ct" ]; then
-  combined=4
-elif [ "$#" -eq 1 ] && [ "$1" = "--with-microstrain" ]; then
-  combined=5
-elif [ "$#" -ne 0 ]; then
-  echo "Usage: $0 [--with-altimeter|--with-mini-svs|--with-dvl|--with-mini-ct|--with-microstrain]" >&2
+usage() {
+  echo "Usage: $0 [--with-altimeter|--with-mini-svs|--with-dvl|--with-mini-ct|--with-microstrain] [--firmware-clock --realtime]" >&2
+  echo "  --firmware-clock runs the firmware Clock.out (bounded real-time scheduling, so --realtime" >&2
+  echo "  is required) and starts the bridges with --clock firmware. Start Gazebo running (-r)." >&2
   exit 2
-fi
+}
+combined=0
+mode_set=0
+firmware_clock=0
+realtime=0
+for argument in "$@"; do
+  case "$argument" in
+    --with-altimeter|--with-mini-svs|--with-dvl|--with-mini-ct|--with-microstrain)
+      if [ "$mode_set" = 1 ]; then usage; fi
+      mode_set=1
+      case "$argument" in
+        --with-altimeter) combined=1 ;;
+        --with-mini-svs) combined=2 ;;
+        --with-dvl) combined=3 ;;
+        --with-mini-ct) combined=4 ;;
+        --with-microstrain) combined=5 ;;
+      esac ;;
+    --firmware-clock) firmware_clock=1 ;;
+    --realtime) realtime=1 ;;
+    *) usage ;;
+  esac
+done
+if [ "$firmware_clock" != "$realtime" ]; then usage; fi
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 bridge_binary="$root/mqtt_bridge/build/orientation_bridge"
 altimeter_binary="$root/mqtt_bridge/build/altimeter_bridge"
@@ -24,6 +37,9 @@ firmware="${BLUCY_FIRMWARE_DIR:-$root/firmware}"
 if [ ! -x "$bridge_binary" ]; then echo "Build the orientation bridge first." >&2; exit 1; fi
 if [ "$combined" -ge 1 ] && [ ! -x "$altimeter_binary" ]; then
   echo "Build the altimeter bridge first." >&2; exit 1
+fi
+if [ "$firmware_clock" = 1 ] && [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/Clock/bin/x86/Sushidrop/Clock.out" ]; then
+  echo "Firmware Clock.out not found at $firmware; set BLUCY_FIRMWARE_DIR." >&2; exit 1
 fi
 if [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_Ang/bin/x86/Sushidrop/MeasureRouting_Ang.out" ]; then
   echo "Angular router binary not found at $firmware; set BLUCY_FIRMWARE_DIR." >&2; exit 1
@@ -44,6 +60,18 @@ if ! docker image inspect blucy-firmware-baseline >/dev/null 2>&1; then
   echo "Missing blucy-firmware-baseline image; see WORKFLOW_A_GUIDE.md." >&2; exit 1
 fi
 dir="$(mktemp -d)"
+# Container user and limits. Firmware clock mode needs bounded real-time
+# scheduling for Clock.out, with the same limits as run_clock_orientation_probe.sh.
+container_options=(--cap-drop ALL --user "$(id -u):$(id -g)" --cpus 0.25)
+bridge_clock=()
+if [ "$firmware_clock" = 1 ]; then
+  cpu="$(awk '/^Cpus_allowed_list:/ {split($2, groups, ","); split(groups[1], range, "-"); print range[1]}' /proc/self/status)"
+  if [ -z "$cpu" ]; then echo "Could not determine an allowed CPU." >&2; exit 1; fi
+  chmod 770 "$dir"
+  container_options=(--cap-drop ALL --cap-add SYS_NICE --user 0:0 --group-add "$(id -g)"
+    --cpus 0.25 --cpuset-cpus "$cpu" --ulimit rtprio=1:1 --ulimit rttime=100000:100000)
+  bridge_clock=(--clock firmware)
+fi
 cleanup() {
   if [ -n "${dvl:-}" ]; then kill "$dvl" 2>/dev/null || true; wait "$dvl" 2>/dev/null || true; fi
   if [ -n "${mini_svs:-}" ]; then kill "$mini_svs" 2>/dev/null || true; wait "$mini_svs" 2>/dev/null || true; fi
@@ -54,18 +82,18 @@ cleanup() {
     if [[ "$container_id" =~ ^[0-9a-f]{64}$ ]]; then docker stop -t 2 "$container_id" >/dev/null 2>&1 || true; fi
   fi
   if [ -n "${docker_pid:-}" ]; then wait "$docker_pid" 2>/dev/null || true; fi
-  rm -f "$dir/ready" "$dir/orientation_ready" "$dir/mqtt.sock" "$dir/bridge.log" "$dir/altimeter.log" "$dir/mini_svs.log" "$dir/dvl.log" "$dir/container-id"
+  rm -f "$dir/ready" "$dir/orientation_ready" "$dir/mqtt.sock" "$dir/bridge.log" "$dir/altimeter.log" "$dir/mini_svs.log" "$dir/dvl.log" "$dir/container-id" 2>/dev/null || true
   rmdir "$dir"
 }
 trap cleanup EXIT
 docker run --rm --cidfile "$dir/container-id" --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,exec,size=32m \
-  --cap-drop ALL --user "$(id -u):$(id -g)" --cpus 0.25 \
+  "${container_options[@]}" \
   --security-opt no-new-privileges --pids-limit 64 \
   --mount "type=bind,src=$firmware,dst=/firmware,readonly" \
   --mount "type=bind,src=$root/firmware_runtime/orientation_bridge_probe.sh,dst=/probe.sh,readonly" \
   --mount "type=bind,src=$dir,dst=/bridge" \
   --entrypoint /usr/bin/timeout blucy-firmware-baseline \
-  --kill-after=2s 80s bash /probe.sh "$combined" &
+  --kill-after=2s 80s bash /probe.sh "$combined" "$firmware_clock" &
 docker_pid=$!
 for attempt in {1..150}; do
   if [ -f "$dir/ready" ] && [ -S "$dir/mqtt.sock" ]; then break; fi
@@ -76,7 +104,7 @@ for attempt in {1..150}; do
 done
 bridge_options=()
 if [ "$combined" -ge 5 ]; then bridge_options+=(--with-microstrain); fi
-"$bridge_binary" --socket "$dir/mqtt.sock" "${bridge_options[@]}" > "$dir/bridge.log" 2>&1 &
+"$bridge_binary" --socket "$dir/mqtt.sock" "${bridge_options[@]}" "${bridge_clock[@]}" > "$dir/bridge.log" 2>&1 &
 bridge=$!
 if [ "$combined" -ge 1 ]; then
   for attempt in {1..300}; do
@@ -87,16 +115,16 @@ if [ "$combined" -ge 1 ]; then
     fi
     sleep 0.1
   done
-  "$altimeter_binary" --socket "$dir/mqtt.sock" > "$dir/altimeter.log" 2>&1 &
+  "$altimeter_binary" --socket "$dir/mqtt.sock" "${bridge_clock[@]}" > "$dir/altimeter.log" 2>&1 &
   altimeter=$!
   if [ "$combined" -ge 2 ]; then
     mini_svs_options=()
     if [ "$combined" -ge 4 ]; then mini_svs_options+=(--with-mini-ct); fi
-    "$mini_svs_binary" --socket "$dir/mqtt.sock" "${mini_svs_options[@]}" > "$dir/mini_svs.log" 2>&1 &
+    "$mini_svs_binary" --socket "$dir/mqtt.sock" "${mini_svs_options[@]}" "${bridge_clock[@]}" > "$dir/mini_svs.log" 2>&1 &
     mini_svs=$!
   fi
   if [ "$combined" -ge 3 ]; then
-    "$dvl_binary" --socket "$dir/mqtt.sock" > "$dir/dvl.log" 2>&1 &
+    "$dvl_binary" --socket "$dir/mqtt.sock" "${bridge_clock[@]}" > "$dir/dvl.log" 2>&1 &
     dvl=$!
   fi
 fi
