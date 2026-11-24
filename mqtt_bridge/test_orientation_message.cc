@@ -75,10 +75,11 @@ int main()
   try { guard.Stats(2500, false, start + 4s); }
   catch (const std::runtime_error &) { rejectedSlow = true; }
   Check(rejectedSlow, "persistent slow simulation fails");
+  guard.MarkPublishing();
   bool rejectedPause = false;
   try { guard.Stats(2500, true, start + 4s); }
   catch (const std::runtime_error &) { rejectedPause = true; }
-  Check(rejectedPause, "paused simulation fails");
+  Check(rejectedPause, "pause after publishing started fails");
   bool rejectedStale = false;
   try { guard.Check(start + 3s); }
   catch (const std::runtime_error &) { rejectedStale = true; }
@@ -100,6 +101,46 @@ int main()
   recovery.Clock(100, start + 1s);
   recovery.Clock(200, start + 2s);
   Check(recovery.Ready(), "speed recovery resumes publishing");
+
+  blucy::ClockProbeGuard startupPause;
+  startupPause.Clock(100, start);
+  startupPause.Stats(0, true, start);
+  startupPause.Stats(0, true, start + 5s);
+  Check(startupPause.WaitingForPlay() && !startupPause.Ready(), "startup pause waits without publishing");
+  startupPause.Clock(5100, start + 5s);  // the firmware clock keeps running
+  startupPause.Check(start + 5s);         // paused statistics are not stale
+  startupPause.Stats(0, false, start + 6s);
+  startupPause.Clock(5200, start + 6s + 100ms);
+  Check(!startupPause.Ready(), "speed must be measured again after play");
+  startupPause.Stats(1000, false, start + 7s);
+  Check(!startupPause.WaitingForPlay() && startupPause.Ready(), "play after startup pause becomes ready");
+
+  blucy::ClockProbeGuard fast;
+  fast.Clock(100, start);
+  fast.Clock(200, start + 1s);
+  fast.Stats(0, false, start);
+  fast.Stats(1500, false, start + 1s);
+  Check(!fast.Ready(), "faster than real time gates publishing");
+  bool rejectedFast = false;
+  try
+  {
+    fast.Stats(3000, false, start + 2s);
+    fast.Stats(4500, false, start + 3s);
+    fast.Stats(6000, false, start + 4s);
+  }
+  catch (const std::runtime_error &) { rejectedFast = true; }
+  Check(rejectedFast, "persistent fast simulation fails");
+
+  blucy::ClockProbeGuard custom(0.5, 0.7);
+  custom.Clock(100, start);
+  custom.Clock(200, start + 1s);
+  custom.Stats(0, false, start);
+  custom.Stats(600, false, start + 1s);
+  Check(custom.Ready(), "custom speed range accepted");
+  bool rejectedRange = false;
+  try { blucy::ClockProbeGuard bad(1.0, 0.9); }
+  catch (const std::invalid_argument &) { rejectedRange = true; }
+  Check(rejectedRange, "inverted speed range rejected");
 
   ignition::msgs::IMU imu;
   imu.mutable_header()->mutable_stamp()->set_sec(12);

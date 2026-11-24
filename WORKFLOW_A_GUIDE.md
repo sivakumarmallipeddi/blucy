@@ -737,6 +737,62 @@ no actuators or real hardware were connected. True lockstep requires an
 explicit, verified way to gate computation and acknowledge each completed
 step, not just replacing the clock publisher.
 
+### Firmware-clock orientation probe
+
+This open-loop test is the first step of the chosen real-time-paced design:
+one firmware clock stamps the sensor messages. It runs the unchanged
+Roboworld `Clock.out` with a private broker in the firmware container. The
+probe, [clock_orientation_probe.cc](mqtt_bridge/clock_orientation_probe.cc),
+reads Gazebo's FOG IMU (`/blucy/sensors/imu`) and world statistics, and
+republishes roll, pitch and heading stamped with the latest
+`clock/timestamp`. It publishes only to `test/clocked/ib_ins/*`, so no
+firmware router consumes these samples. No actuators are connected.
+
+Publishing is allowed only while:
+
+- the firmware clock has advanced within the last second;
+- Gazebo's speed (simulation time divided by wall time, measured over 1 s) is
+  between `--min-rate` and `--max-rate` (defaults 0.95 and 1.05);
+- the IMU timestamp is within 1 s of the world statistics.
+
+If Gazebo starts paused, the probe waits up to 30 s for play. A pause after
+publishing has started, 3 s outside the speed range, a stalled clock, or
+missing Gazebo data ends the probe with an error. The probe passes after 8 s
+of publishing, and the script then checks that every sample carries a
+timestamp the firmware clock actually published.
+
+**Gazebo speed on this machine (2026-11-24, headless, 12 CPUs, light load):**
+
+| World | Speed (mean, min–max) |
+| --- | --- |
+| `underwater.world` as checked in (0.5 ms physics step) | 0.56 (0.38–0.62) |
+| Same, rendering sensors and Fuel model removed | 0.67 (0.43–0.82) |
+| Same world with a 1 ms physics step | 1.00 (0.98–1.06) |
+
+With the checked-in 0.5 ms step, the probe stops after about 4 s because the
+speed stays near 0.6. A smoke test without Docker (fake clock publisher,
+private broker and Gazebo partition) passed with a 1 ms step, both when Gazebo
+started running and when it started paused and was unpaused. One paused-start
+run failed with a brief dip to about 0.88 just after play, so the margin is
+small. Changing the world's physics step is a separate decision and has not
+been made.
+
+To run it, start Gazebo running (`-r`), then in another terminal:
+
+```bash
+bash ./launch_gazebo.sh -s -r --headless-rendering
+bash firmware_runtime/run_clock_orientation_probe.sh --realtime
+```
+
+`--realtime` gives the clock container bounded real-time scheduling, the same
+way as the earlier clock test; run it only when that is approved. A pass
+prints `Open-loop clock probe passed for 8 seconds.` followed by
+`Private subscriber verified all three orientation topics against firmware
+timestamps.`
+
+Limitations: this is not lockstep, it covers orientation only, and the
+production bridges still use Gazebo simulation time.
+
 ### miniSVS pressure and sound speed bridge
 
 The test-only C++ `mqtt_bridge/mini_svs_bridge.cc` reads the Gazebo miniSVS

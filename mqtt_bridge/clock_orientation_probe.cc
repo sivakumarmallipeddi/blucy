@@ -23,6 +23,9 @@ namespace
 {
 using Steady = std::chrono::steady_clock;
 volatile std::sig_atomic_t interrupted = 0;
+// Keep in step with the container lifetime in run_clock_orientation_probe.sh.
+constexpr auto kReadyTimeout = std::chrono::seconds(30);
+constexpr auto kPassDuration = std::chrono::seconds(8);
 void HandleSignal(int) { interrupted = 1; }
 
 std::uint64_t ParseClock(const mosquitto_message &message)
@@ -44,7 +47,7 @@ std::uint64_t ParseClock(const mosquitto_message &message)
 class Probe
 {
 public:
-  explicit Probe(const std::string &socket)
+  Probe(const std::string &socket, double minRate, double maxRate) : guard(minRate, maxRate)
   {
     if (mosquitto_lib_init() != MOSQ_ERR_SUCCESS)
       throw std::runtime_error("Failed to initialize Mosquitto");
@@ -122,6 +125,7 @@ public:
       }
       if (published++ == 0)
       {
+        guard.MarkPublishing();
         std::cout << "First output: " << topics[0] << ' ' << payloads[0]
                   << " (Gazebo sample " << simulationMs
                   << " ms, clock age " << guard.ClockAgeMs(now)
@@ -139,8 +143,16 @@ public:
     guard.Check(now);
     if (haveImu && now - lastImu > std::chrono::seconds(2))
       throw std::runtime_error("No Gazebo IMU sample for 2 seconds");
-    if (now - start > std::chrono::seconds(15) && published == 0)
-      throw std::runtime_error("Clock, Gazebo statistics, and IMU did not become ready in 15 seconds");
+    if (now - start > kReadyTimeout && published == 0)
+    {
+      std::string reason = "Clock, Gazebo statistics, and IMU did not become ready in " +
+                           std::to_string(kReadyTimeout.count()) + " seconds";
+      if (guard.WaitingForPlay())
+        reason += " (Gazebo is paused: start it with -r or press play)";
+      else if (guard.Rate() > 0)
+        reason += " (latest Gazebo speed " + std::to_string(guard.Rate()) + ")";
+      throw std::runtime_error(reason);
+    }
     return published > 0;
   }
 
@@ -194,18 +206,43 @@ private:
 };
 }
 
+bool ParseRate(const std::string &text, double &rate)
+{
+  const auto parsed = std::from_chars(text.data(), text.data() + text.size(), rate);
+  return parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size() && rate > 0;
+}
+
 int main(int argc, char **argv)
 {
-  if (argc != 3 || std::string(argv[1]) != "--socket")
+  std::string socket;
+  double minRate = 0.95, maxRate = 1.05;
+  bool usage = false;
+  for (int i = 1; i < argc && !usage; i += 2)
   {
-    std::cerr << "Usage: " << argv[0] << " --socket <private-broker-socket>\n";
+    const std::string option = argv[i];
+    if (i + 1 >= argc)
+      usage = true;
+    else if (option == "--socket")
+      socket = argv[i + 1];
+    else if (option == "--min-rate")
+      usage = !ParseRate(argv[i + 1], minRate);
+    else if (option == "--max-rate")
+      usage = !ParseRate(argv[i + 1], maxRate);
+    else
+      usage = true;
+  }
+  if (usage || socket.empty() || maxRate <= minRate)
+  {
+    std::cerr << "Usage: " << argv[0]
+              << " --socket <private-broker-socket> [--min-rate 0.95] [--max-rate 1.05]\n"
+                 "Gazebo speed (simulation time / wall time) must stay inside the range.\n";
     return 2;
   }
   std::signal(SIGINT, HandleSignal);
   std::signal(SIGTERM, HandleSignal);
   try
   {
-    Probe probe(argv[2]);
+    Probe probe(socket, minRate, maxRate);
     ignition::transport::Node node;
     if (!node.Subscribe("/world/underwater_world/stats", &Probe::Stats, &probe) ||
         !node.Subscribe("/blucy/sensors/imu", &Probe::Imu, &probe))
@@ -219,9 +256,9 @@ int main(int argc, char **argv)
         ready = Steady::now();
         started = true;
       }
-      if (started && Steady::now() - ready >= std::chrono::seconds(8))
+      if (started && Steady::now() - ready >= kPassDuration)
       {
-        std::cout << "Open-loop clock probe passed for 8 seconds.\n";
+        std::cout << "Open-loop clock probe passed for " << kPassDuration.count() << " seconds.\n";
         return 0;
       }
       std::this_thread::sleep_for(std::chrono::milliseconds(50));

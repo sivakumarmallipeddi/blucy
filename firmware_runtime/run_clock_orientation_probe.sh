@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 set -eu
 
-if [ "$#" -ne 1 ] || [ "$1" != "--realtime" ]; then
-  echo "Usage: bash firmware_runtime/run_clock_orientation_probe.sh --realtime" >&2
+if [ "$#" -lt 1 ] || [ "$1" != "--realtime" ]; then
+  echo "Usage: bash firmware_runtime/run_clock_orientation_probe.sh --realtime [--min-rate 0.95] [--max-rate 1.05]" >&2
   echo "Runs an isolated Clock.out test with bounded real-time scheduling." >&2
+  echo "Start Gazebo first, running (-r); Gazebo speed must stay inside the rate range." >&2
   exit 2
 fi
+shift
+# Container lifetime: up to 15 s to become ready, then the probe's 30 s ready
+# timeout and 8 s pass window (clock_orientation_probe.cc), plus margin.
+container_seconds=75
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 firmware="${BLUCY_FIRMWARE_DIR:-$root/firmware}"
 clock="$firmware/wsl-drone-home/rob/Roboworld/sushidrop/Clock/bin/x86/Sushidrop/Clock.out"
@@ -40,7 +45,7 @@ docker run --rm --cidfile "$dir/container-id" --network none --read-only \
   --mount "type=bind,src=$firmware,dst=/firmware,readonly" \
   --mount "type=bind,src=$root/firmware_runtime/clock_orientation_probe.sh,dst=/probe.sh,readonly" \
   --mount "type=bind,src=$dir,dst=/bridge" \
-  --entrypoint /usr/bin/timeout blucy-firmware-baseline --kill-after=2s 35s bash /probe.sh &
+  --entrypoint /usr/bin/timeout blucy-firmware-baseline --kill-after=2s "${container_seconds}s" bash /probe.sh &
 docker_pid=$!
 for attempt in {1..150}; do
   if [ -f "$dir/ready" ] && [ -S "$dir/mqtt.sock" ]; then break; fi
@@ -51,7 +56,7 @@ for attempt in {1..150}; do
   fi
   sleep 0.1
 done
-if ! "$probe" --socket "$dir/mqtt.sock"; then
+if ! "$probe" --socket "$dir/mqtt.sock" "$@"; then
   if [ -f "$dir/clock.log" ]; then tail -n 40 "$dir/clock.log" >&2; fi
   exit 1
 fi
@@ -59,6 +64,12 @@ if ! kill -0 "$docker_pid" 2>/dev/null; then
   echo "Clock container exited before the probe completed." >&2
   exit 1
 fi
+# Give the private subscriber up to 2 s to write the last samples to the log.
+for attempt in {1..20}; do
+  if grep -q '^test/clocked/ib_ins/heading ' "$dir/output.log" 2>/dev/null; then break; fi
+  sleep 0.1
+done
+sleep 0.3
 if ! awk '
   $1 == "clock/timestamp" { clocks[$2] = 1 }
   $1 ~ /^test\/clocked\/ib_ins\/(roll|pitch|heading)$/ {
