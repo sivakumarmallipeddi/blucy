@@ -91,7 +91,7 @@ The FOG heading and axis conventions are simulation assumptions, not verified
 real-device calibration. The bridges use Gazebo simulation time by default;
 `--clock firmware` stamps with the firmware clock instead (see the
 [firmware clock mode](WORKFLOW_A_GUIDE.md#firmware-clock-mode-for-the-sensor-bridges)),
-but that mode has not yet run with the real firmware routers. Real sensor behavior and complete closed-loop operation
+and passed the combined router test with the real firmware clock. Real sensor behavior and complete closed-loop operation
 remain unverified. The altitude router also has a known pitch-correction defect;
 see [ALTITUDE_ROUTER_ISSUE.txt](ALTITUDE_ROUTER_ISSUE.txt).
 

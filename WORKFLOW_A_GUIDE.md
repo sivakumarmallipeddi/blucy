@@ -843,9 +843,27 @@ bridges in firmware mode, Gazebo paused for 6 s mid-run:
 - all bridges stayed running.
 
 The same test in simulation mode gave Gazebo-millisecond timestamps and no
-clock messages, as before. The bridges have not yet run with the real
-firmware clock and routers; that needs the combined test with `Clock.out`,
-which uses real-time scheduling.
+clock messages, as before.
+
+**Combined test with the real firmware clock.** The combined test has a
+firmware clock mode. Start Gazebo **headless** first; with the GUI, Gazebo
+ran at about 0.8–0.9 and the bridges correctly held every sample, so the test
+timed out:
+
+```bash
+bash ./launch_gazebo.sh -s -r --headless-rendering
+bash firmware_runtime/run_orientation_bridge_probe.sh --with-microstrain --firmware-clock --realtime
+```
+
+It runs `Clock.out` with bounded real-time scheduling (the same limits as the
+clock probe), starts every bridge with `--clock firmware`, runs the usual
+router checks, and then checks that every sensor input carries a timestamp
+the firmware clock published. The user ran it on 2026-11-24 and it passed:
+all six sensor paths matched through the unchanged routers with firmware
+timestamps (for example 1701 and 5205 ms), and 85 sensor inputs on 13 topics
+had 0 timestamps that were not published clock values. The known gyro X → q
+routing warning still appears. Without `--firmware-clock`, the test is
+unchanged and still passes.
 
 ### miniSVS pressure and sound speed bridge
 
