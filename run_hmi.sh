@@ -14,4 +14,7 @@ if ! ss -Hltn 'sport = :1883' 2>/dev/null | grep -q .; then
   echo "Note: nothing listens on port 1883 yet; start run_closed_loop.sh --hmi first." >&2
 fi
 cd "$root/firmware/HMI-devs"
-exec "$python" main.py
+# Hide two harmless warnings that repeat on every redraw (pyqtgraph and the
+# icons); everything else, including real errors, is still shown.
+exec "$python" main.py 2> >(grep --line-buffered -vE \
+  '^QGraphicsItem::itemTransform: null pointer passed$|^qt\.svg: Invalid path data; path truncated\.$' >&2)
