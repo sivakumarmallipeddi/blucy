@@ -28,10 +28,6 @@ add_executable(orientation_bridge orientation_bridge.cc)
 target_link_libraries(orientation_bridge PRIVATE orientation_message firmware_clock PkgConfig::MOSQUITTO)
 target_compile_options(orientation_bridge PRIVATE -Wall -Wextra -Wpedantic)
 
-add_executable(clock_orientation_probe clock_orientation_probe.cc)
-target_link_libraries(clock_orientation_probe PRIVATE orientation_message PkgConfig::MOSQUITTO)
-target_compile_options(clock_orientation_probe PRIVATE -Wall -Wextra -Wpedantic)
-
 add_library(mini_svs_message mini_svs_message.cc)
 target_link_libraries(mini_svs_message PUBLIC ignition-transport11::ignition-transport11)
 target_compile_options(mini_svs_message PRIVATE -Wall -Wextra -Wpedantic)

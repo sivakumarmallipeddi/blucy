@@ -66,7 +66,7 @@ if [ "$combined" -ge 3 ]; then
 fi
 if [ "$firmware_clock" = 1 ]; then
   # Firmware clock mode runs as root with SYS_NICE only (bounded real-time
-  # scheduling for Clock.out), like run_clock_orientation_probe.sh.
+  # scheduling for Clock.out), like run_closed_loop.sh.
   base=/firmware/wsl-drone-home/rob/Roboworld/sushidrop/Clock
   mkdir -p /tmp/clock
   cp "$base/bin/x86/Sushidrop/Clock.out" /tmp/clock/clock

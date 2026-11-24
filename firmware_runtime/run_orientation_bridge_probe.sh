@@ -61,7 +61,7 @@ if ! docker image inspect blucy-firmware-baseline >/dev/null 2>&1; then
 fi
 dir="$(mktemp -d)"
 # Container user and limits. Firmware clock mode needs bounded real-time
-# scheduling for Clock.out, with the same limits as run_clock_orientation_probe.sh.
+# scheduling for Clock.out, with the same limits as run_closed_loop.sh.
 container_options=(--cap-drop ALL --user "$(id -u):$(id -g)" --cpus 0.25)
 bridge_clock=()
 if [ "$firmware_clock" = 1 ]; then

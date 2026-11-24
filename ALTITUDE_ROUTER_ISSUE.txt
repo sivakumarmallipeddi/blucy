@@ -22,9 +22,9 @@ isolated test. With range 10 and angles in radians:
   roll 0,   pitch 0.5 -> 10.00  (expected approximately 8.78)
   roll 0.5, pitch 0   ->  7.70  (expected approximately 8.78)
 
-To repeat the test from the workspace root:
-
-  bash firmware_runtime/run_altitude_probe.sh
+The combined sensor test still shows it: its altitude check passes only
+with the roll-squared formula (see WORKFLOW_A_GUIDE.md). The original
+isolated test is kept in archive/firmware_runtime/ (run_altitude_probe.sh).
 
 The firmware source and binary have not been changed. After correcting the
 source, rebuild the altitude-router binary and repeat the isolated test.
