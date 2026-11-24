@@ -1157,9 +1157,15 @@ installed, so the environment was made without pip and uses the system pip:
 
 ```bash
 python3 -m venv --without-pip --system-site-packages .venv-hmi
-.venv-hmi/bin/python -m pip install PySide6 pyqtgraph paramiko python-dotenv pywebview "paho-mqtt<2"
+.venv-hmi/bin/python -m pip install "PySide6==6.9.1" pyqtgraph paramiko python-dotenv pywebview "paho-mqtt<2"
 ```
 
+PySide6 must be older than 6.12: with 6.12.0 the HMI aborted with "Fatal
+Python error: none_dealloc" while drawing the thruster bars
+(`MotorStatusGraphHandler.py` line 90 calls Qt drawing functions with
+non-integer coordinates). With 6.9.1 (current when the HMI was last updated,
+July 2025) it ran against the live simulator without crashing. The embedded
+web windows (FOG, SiNAPS) use a separate WebEngine package and are untested.
 `paho-mqtt` must be 1.x: the HMI creates `mqtt.Client()` without the callback
 API version that 2.x requires. `~/.blucy-logger/config.json` was created with
 the HMI defaults except `broker-ip` and `ground-machine-ip` = `127.0.0.1`;
