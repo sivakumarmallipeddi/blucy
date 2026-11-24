@@ -1,6 +1,7 @@
 #include "firmware_clock.hh"
 #include "sensor_timestamp.hh"
 
+#include <algorithm>
 #include <charconv>
 #include <iostream>
 #include <sstream>
@@ -217,17 +218,21 @@ void FirmwareClock::Report(bool open, const std::string &reason)
   lastReason = reason;
 }
 
-BridgeOptions ParseBridgeOptions(int argc, const char *const *argv, const char *flag)
+BridgeOptions ParseBridgeOptions(int argc, const char *const *argv,
+                                 const std::vector<std::string> &allowedFlags)
 {
   BridgeOptions options;
   for (int i = 1; i < argc; ++i)
   {
     const std::string option = argv[i];
-    if (flag && option == flag)
+    if (std::find(allowedFlags.begin(), allowedFlags.end(), option) != allowedFlags.end())
     {
-      options.flag = true;
+      options.flags.insert(option);
       continue;
     }
+    if (option != "--socket" && option != "--clock" && option != "--min-rate" &&
+        option != "--max-rate")
+      throw std::invalid_argument("Unknown option " + option);
     if (i + 1 >= argc)
       throw std::invalid_argument("Missing value for " + option);
     const std::string value = argv[++i];
@@ -251,11 +256,11 @@ BridgeOptions ParseBridgeOptions(int argc, const char *const *argv, const char *
   return options;
 }
 
-std::string BridgeUsage(const char *program, const char *flag)
+std::string BridgeUsage(const char *program, const std::vector<std::string> &allowedFlags)
 {
   std::string usage = std::string("Usage: ") + program + " --socket <local-test-broker-socket>";
-  if (flag)
-    usage += std::string(" [") + flag + "]";
+  for (const auto &flag : allowedFlags)
+    usage += " [" + flag + "]";
   usage += " [--clock simulation|firmware] [--min-rate 0.95] [--max-rate 1.05]\n"
            "  --clock firmware stamps payloads with the firmware clock/timestamp and holds\n"
            "  samples back while Gazebo is paused or its speed is outside the rate range.\n";

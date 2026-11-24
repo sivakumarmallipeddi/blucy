@@ -47,7 +47,7 @@ both roll and pitch rate to gyro X.
 | Path | Contents |
 | --- | --- |
 | `firmware_runtime/` | `run_closed_loop.sh` (start everything), combined sensor test, Dockerfile |
-| `mqtt_bridge/` | Sensor and thruster bridges with unit tests |
+| `mqtt_bridge/` | `sensor_bridge` (all sensors) and `thruster_bridge`, with unit tests |
 | `gazebo/` | World, vehicle model, plugins, Gazebo tests |
 | `launch_gazebo.sh`, `run_hmi.sh` | Start Gazebo; start the HMI |
 | `config/` | Firmware MQTT topic catalog |

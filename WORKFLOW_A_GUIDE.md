@@ -29,7 +29,7 @@ Last updated: 2026-11-24. History of every change: `git log`.
 | Part | Status | Evidence |
 | --- | --- | --- |
 | Gazebo model, physics and sensors | Working | [7.1](#71-gazebo-model-and-world) |
-| Sensor bridges (FOG, MicroStrain gyro, altimeter, miniSVS, miniCT, DVL) | Working, firmware-clock timestamps | Combined test passed with the real clock ([6.2](#62-combined-sensor-test)) |
+| Sensor bridge (FOG, MicroStrain gyro, altimeter, miniSVS, miniCT, DVL) | Working, firmware-clock timestamps | Combined test passed with the real clock ([6.2](#62-combined-sensor-test)) |
 | Thruster bridge | Working, directions measured | Open-loop check passed ([6.3](#63-open-loop-check)) |
 | Firmware clock and Gazebo speed | Real-time paced, not lockstep | [8.1](#81-clock-and-timing) |
 | First closed loop (heading hold) | Runs and holds the heading; oscillates about ±0.15 rad with the configured gains | [6.4](#64-heading-hold-check) |
@@ -48,7 +48,7 @@ Last updated: 2026-11-24. History of every change: `git log`.
  └──────┬───────────────────────────────────────────────────────▲───────────┘
         │ Gazebo topics (sensors)              /blucy/thrusterN/rpm
         ▼                                                         │
- ┌─ SENSOR BRIDGES (mqtt_bridge/) ─────┐      ┌─ THRUSTER BRIDGE ──────────┐
+ ┌─ SENSOR BRIDGE (mqtt_bridge/) ──────┐      ┌─ THRUSTER BRIDGE ──────────┐
  │ orientation, gyro, altimeter,       │      │ VelocityReference1..6 → rpm │
  │ miniSVS/miniCT, DVL                 │      │ channel/sign table, 0.5 s   │
  │ timestamps = firmware clock         │      │ watchdog → 0 rpm            │
@@ -92,7 +92,7 @@ bridge sends rpm to Gazebo → the vehicle turns → the IMU reading changes.
 | `firmware_runtime/run_orientation_bridge_probe.sh` | Combined sensor test; `orientation_bridge_probe.sh` runs inside Docker |
 | `firmware_runtime/Dockerfile` | Recipe for the `blucy-firmware-baseline` image |
 | `run_hmi.sh` | Start the HMI |
-| `mqtt_bridge/` | Bridges (`*_bridge.cc`), conversions (`*_message.cc`), firmware clock gate (`firmware_clock.cc`); unit tests in `mqtt_bridge/tests/` |
+| `mqtt_bridge/` | `sensor_bridge.cc` (all sensors) and `thruster_bridge.cc`; conversions (`*_message.cc`), firmware clock gate (`firmware_clock.cc`); unit tests in `mqtt_bridge/tests/` |
 | `gazebo/` | World, URDF, meshes, plugin source, Gazebo tests |
 | `config/mqtt_topic_catalog.csv` | Inventory of 657 firmware topic names ([11](#11-history-of-earlier-tests)) |
 | `firmware/` | Separate checkout of the vehicle firmware; never modified; not in this repository |
@@ -232,7 +232,8 @@ What it does, in order:
    Control_VerPos, `mqtt_thrusters`, `mqtt_ana_dig_io` and a broker. The
    simulated sensor drivers are **not** started; the bridges replace them.
    All manual forces are set to 0.
-5. Starts the four sensor bridges with `--clock firmware` and the thruster bridge.
+5. Starts `sensor_bridge` with all six sensors and `--clock firmware`, and the
+   thruster bridge.
 6. Watches every process; if any exits, everything stops.
 7. On exit or Ctrl+C: all controllers off and forces 0 (inside the
    container), thruster bridge stops first (publishes 0 rpm), then the other
@@ -247,8 +248,9 @@ Each run folder `logs/closed_loop-<time>/` contains:
 
 - `logs/topics.log`: every MQTT message (`topic value timestamp valid [std]`)
 - `logs/<Program>.log`: output of each firmware program
-- `<bridge>.err`: bridge state changes, for example "holding samples: Gazebo
-  speed 0.91 outside 0.95-1.05" or "firmware clock timestamps active"
+- `sensors.err`, `thruster.err`: bridge state changes, for example "holding
+  samples: Gazebo speed 0.91 outside 0.95-1.05" or "firmware clock timestamps
+  active"; `sensors.out` and `thruster.out` list what was published
 - `gazebo.log`, `gazebo_gui.log`
 
 Live, during a run:
@@ -452,22 +454,37 @@ true link velocity at the mount. All four returns are needed for
 model acoustics, water track or noise. Fortress reports `nan` angle steps for
 a one-ray scan; consumers must not assume they are finite.
 
-### 7.2 Sensor bridges
+### 7.2 Sensor bridge
 
-All bridges publish `value timestamp valid` text payloads with QoS 1 to a
+`sensor_bridge` handles every sensor; options choose which (at least one):
+
+```bash
+mqtt_bridge/build/sensor_bridge --socket <broker-socket> [--clock simulation|firmware] \
+  [--orientation] [--microstrain] [--altimeter] [--mini-svs] [--mini-ct] [--dvl]
+```
+
+Each sensor keeps its own conversion (`*_message.cc`, unit-tested); the MQTT
+connection, the firmware clock gate and shutdown are shared, so all sensors
+use the same clock state. The thruster bridge is a separate program on
+purpose: a crash cannot send "0 rpm", and the Gazebo thruster plugin keeps
+its last command, so a sensor problem must never take the thrusters with it.
+The combined sensor test runs two `sensor_bridge` processes (orientation
+first, then the others).
+
+The sensors publish `value timestamp valid` text payloads with QoS 1 to a
 private broker through a Unix socket, stop on malformed input or broker
 failure, and fail after 30 s without Gazebo data (not counting time while
 Gazebo is paused in firmware-clock mode). Do not run another publisher, such
 as the firmware's simulated drivers, on the same topics.
 
-| Bridge | Gazebo input | MQTT output | Conversion |
+| Option | Gazebo input | MQTT output | Conversion |
 | --- | --- | --- | --- |
-| `orientation_bridge` | `/blucy/sensors/imu` | `ib_ins/roll`, `pitch`, `heading` | degrees; roll = −Gazebo roll, pitch = +Gazebo pitch, heading = −Gazebo yaw in [0, 360) |
-| …`--with-microstrain` | `/blucy/sensors/microstrain/imu` | `us_imu/scaledGyroX`, `Y`, `Z` | rad/s, 6 decimals; X = −wx, Y = +wy, Z = −wz (each the rate of the matching angle) |
-| `altimeter_bridge` | `/blucy/sensors/altimeter` | `pa200/range` | metres, 9 decimals; no return or out of range → `0 timestamp 0` |
-| `mini_svs_bridge` | `/blucy/sensors/depth` | `miniSVS/pressure`, `miniSVS/soundSpeed` | dbar = `10.13 + 1025 · 9.80665 · depth / 10000`; sound speed fixed 1509.046 m/s |
-| …`--with-mini-ct` | (same) | `miniCT/temperature`, `conductivity` | fixed 14.437 and 44.980 from a vehicle log |
-| `dvl_bridge` | `/blucy/sensors/dvl` | `sensors/DVL/surge`, `sway` | m/s; surge = sensor X, sway = −sensor Y; invalid → `0 timestamp 0` |
+| `--orientation` | `/blucy/sensors/imu` | `ib_ins/roll`, `pitch`, `heading` | degrees; roll = −Gazebo roll, pitch = +Gazebo pitch, heading = −Gazebo yaw in [0, 360) |
+| `--microstrain` | `/blucy/sensors/microstrain/imu` | `us_imu/scaledGyroX`, `Y`, `Z` | rad/s, 6 decimals; X = −wx, Y = +wy, Z = −wz (each the rate of the matching angle) |
+| `--altimeter` | `/blucy/sensors/altimeter` | `pa200/range` | metres, 9 decimals; no return or out of range → `0 timestamp 0` |
+| `--mini-svs` | `/blucy/sensors/depth` | `miniSVS/pressure`, `miniSVS/soundSpeed` | dbar = `10.13 + 1025 · 9.80665 · depth / 10000`; sound speed fixed 1509.046 m/s |
+| `--mini-ct` (needs `--mini-svs`) | (same) | `miniCT/temperature`, `conductivity` | fixed 14.437 and 44.980 from a vehicle log, same timestamp as the depth sample |
+| `--dvl` | `/blucy/sensors/dvl` | `sensors/DVL/surge`, `sway` | m/s; surge = sensor X, sway = −sensor Y; invalid → `0 timestamp 0` |
 
 **Conventions** assumed for the simulation: world +X north, +Y west, +Z up;
 vehicle +X forward, +Y left, +Z up; heading clockwise from world +X. These are

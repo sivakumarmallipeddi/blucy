@@ -107,7 +107,7 @@ class DvlSystemIntegrationTests(unittest.TestCase):
                         time.sleep(0.1)
                     self.assertTrue(socket.exists(), "Test MQTT socket did not appear")
                     bridge = subprocess.Popen(
-                        [str(ROOT / "mqtt_bridge" / "build" / "dvl_bridge"), "--socket", str(socket)],
+                        [str(ROOT / "mqtt_bridge" / "build" / "sensor_bridge"), "--socket", str(socket), "--dvl"],
                         env=env, stdout=log, stderr=subprocess.STDOUT,
                     )
                     valid_messages = self.dvl_mqtt_messages(socket, bridge)

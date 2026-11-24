@@ -4,6 +4,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -153,26 +154,32 @@ int main()
 
   // Options.
   {
+    const std::vector<std::string> flags{"--with-x", "--with-y"};
     const char *plain[] = {"bridge", "--socket", "/s"};
-    const auto options = blucy::ParseBridgeOptions(3, plain, nullptr);
-    Check(options.socket == "/s" && options.clockMode == blucy::ClockMode::Simulation && !options.flag,
+    const auto options = blucy::ParseBridgeOptions(3, plain, flags);
+    Check(options.socket == "/s" && options.clockMode == blucy::ClockMode::Simulation &&
+              options.flags.empty(),
           "default options");
     const char *full[] = {"bridge", "--socket", "/s", "--with-x", "--clock", "firmware",
-                          "--min-rate", "0.9", "--max-rate", "1.1"};
-    const auto parsed = blucy::ParseBridgeOptions(10, full, "--with-x");
-    Check(parsed.flag && parsed.clockMode == blucy::ClockMode::Firmware && parsed.minRate == 0.9 &&
+                          "--min-rate", "0.9", "--with-y", "--max-rate", "1.1"};
+    const auto parsed = blucy::ParseBridgeOptions(11, full, flags);
+    Check(parsed.Has("--with-x") && parsed.Has("--with-y") &&
+              parsed.clockMode == blucy::ClockMode::Firmware && parsed.minRate == 0.9 &&
               parsed.maxRate == 1.1,
-          "all options");
-    const char *legacy[] = {"bridge", "--socket", "/s", "--with-x"};
-    Check(blucy::ParseBridgeOptions(4, legacy, "--with-x").flag, "existing flag form still works");
+          "all options, several flags in any order");
+    const char *one[] = {"bridge", "--with-y", "--socket", "/s"};
+    const auto single = blucy::ParseBridgeOptions(4, one, flags);
+    Check(single.Has("--with-y") && !single.Has("--with-x"), "only the given flag is set");
     const char *noSocket[] = {"bridge", "--clock", "firmware"};
-    Check(Throws([&] { blucy::ParseBridgeOptions(3, noSocket, nullptr); }), "socket required");
+    Check(Throws([&] { blucy::ParseBridgeOptions(3, noSocket, flags); }), "socket required");
     const char *badClock[] = {"bridge", "--socket", "/s", "--clock", "wall"};
-    Check(Throws([&] { blucy::ParseBridgeOptions(5, badClock, nullptr); }), "unknown clock rejected");
-    const char *badFlag[] = {"bridge", "--socket", "/s", "--with-x"};
-    Check(Throws([&] { blucy::ParseBridgeOptions(4, badFlag, nullptr); }), "flag of another bridge rejected");
+    Check(Throws([&] { blucy::ParseBridgeOptions(5, badClock, flags); }), "unknown clock rejected");
+    const char *badFlag[] = {"bridge", "--socket", "/s", "--with-z"};
+    Check(Throws([&] { blucy::ParseBridgeOptions(4, badFlag, flags); }), "unknown flag rejected");
     const char *badRange[] = {"bridge", "--socket", "/s", "--min-rate", "1.2"};
-    Check(Throws([&] { blucy::ParseBridgeOptions(5, badRange, nullptr); }), "min above max rejected");
+    Check(Throws([&] { blucy::ParseBridgeOptions(5, badRange, flags); }), "min above max rejected");
+    Check(blucy::BridgeUsage("b", flags).find("[--with-x] [--with-y]") != std::string::npos,
+          "usage lists the flags");
   }
 
   std::cout << "firmware_clock tests passed\n";

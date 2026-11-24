@@ -29,15 +29,18 @@ for argument in "$@"; do
 done
 if [ "$firmware_clock" != "$realtime" ]; then usage; fi
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-bridge_binary="$root/mqtt_bridge/build/orientation_bridge"
-altimeter_binary="$root/mqtt_bridge/build/altimeter_bridge"
-mini_svs_binary="$root/mqtt_bridge/build/mini_svs_bridge"
-dvl_binary="$root/mqtt_bridge/build/dvl_bridge"
+sensor_bridge="$root/mqtt_bridge/build/sensor_bridge"
 firmware="${BLUCY_FIRMWARE_DIR:-$root/firmware}"
-if [ ! -x "$bridge_binary" ]; then echo "Build the orientation bridge first." >&2; exit 1; fi
-if [ "$combined" -ge 1 ] && [ ! -x "$altimeter_binary" ]; then
-  echo "Build the altimeter bridge first." >&2; exit 1
-fi
+if [ ! -x "$sensor_bridge" ]; then echo "Build mqtt_bridge first (sensor_bridge is missing)." >&2; exit 1; fi
+# Two sensor_bridge processes: orientation first; the others once the angular
+# router has confirmed orientation. Which sensors depends on the mode.
+first_sensors=(--orientation)
+other_sensors=()
+if [ "$combined" -ge 5 ]; then first_sensors+=(--microstrain); fi
+if [ "$combined" -ge 1 ]; then other_sensors+=(--altimeter); fi
+if [ "$combined" -ge 2 ]; then other_sensors+=(--mini-svs); fi
+if [ "$combined" -ge 3 ]; then other_sensors+=(--dvl); fi
+if [ "$combined" -ge 4 ]; then other_sensors+=(--mini-ct); fi
 if [ "$firmware_clock" = 1 ] && [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/Clock/bin/x86/Sushidrop/Clock.out" ]; then
   echo "Firmware Clock.out not found at $firmware; set BLUCY_FIRMWARE_DIR." >&2; exit 1
 fi
@@ -47,13 +50,13 @@ fi
 if [ "$combined" -ge 1 ] && [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_Alt/bin/x86/Sushidrop/MeasureRouting_Alt.out" ]; then
   echo "Altitude router binary not found at $firmware; set BLUCY_FIRMWARE_DIR." >&2; exit 1
 fi
-if [ "$combined" -ge 2 ] && { [ ! -x "$mini_svs_binary" ] ||
-   [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_VerPos/bin/x86/Sushidrop/MeasureRouting_VerPos.out" ]; }; then
-  echo "miniSVS bridge or vertical router binary is missing." >&2; exit 1
+if [ "$combined" -ge 2 ] &&
+   [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_VerPos/bin/x86/Sushidrop/MeasureRouting_VerPos.out" ]; then
+  echo "Vertical router binary is missing." >&2; exit 1
 fi
-if [ "$combined" -ge 3 ] && { [ ! -x "$dvl_binary" ] ||
-   [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_HorVel/bin/x86/Sushidrop/MeasureRouting_HorVel.out" ]; }; then
-  echo "DVL bridge or horizontal velocity router binary is missing." >&2; exit 1
+if [ "$combined" -ge 3 ] &&
+   [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_HorVel/bin/x86/Sushidrop/MeasureRouting_HorVel.out" ]; then
+  echo "Horizontal velocity router binary is missing." >&2; exit 1
 fi
 firmware="$(cd -- "$firmware" && pwd -P)"
 if ! docker image inspect blucy-firmware-baseline >/dev/null 2>&1; then
@@ -73,16 +76,14 @@ if [ "$firmware_clock" = 1 ]; then
   bridge_clock=(--clock firmware)
 fi
 cleanup() {
-  if [ -n "${dvl:-}" ]; then kill "$dvl" 2>/dev/null || true; wait "$dvl" 2>/dev/null || true; fi
-  if [ -n "${mini_svs:-}" ]; then kill "$mini_svs" 2>/dev/null || true; wait "$mini_svs" 2>/dev/null || true; fi
-  if [ -n "${altimeter:-}" ]; then kill "$altimeter" 2>/dev/null || true; wait "$altimeter" 2>/dev/null || true; fi
+  if [ -n "${others:-}" ]; then kill "$others" 2>/dev/null || true; wait "$others" 2>/dev/null || true; fi
   if [ -n "${bridge:-}" ]; then kill "$bridge" 2>/dev/null || true; wait "$bridge" 2>/dev/null || true; fi
   if [ -f "$dir/container-id" ]; then
     container_id="$(cat "$dir/container-id")"
     if [[ "$container_id" =~ ^[0-9a-f]{64}$ ]]; then docker stop -t 2 "$container_id" >/dev/null 2>&1 || true; fi
   fi
   if [ -n "${docker_pid:-}" ]; then wait "$docker_pid" 2>/dev/null || true; fi
-  rm -f "$dir/ready" "$dir/orientation_ready" "$dir/mqtt.sock" "$dir/bridge.log" "$dir/altimeter.log" "$dir/mini_svs.log" "$dir/dvl.log" "$dir/container-id" 2>/dev/null || true
+  rm -f "$dir/ready" "$dir/orientation_ready" "$dir/mqtt.sock" "$dir/bridge.log" "$dir/others.log" "$dir/container-id" 2>/dev/null || true
   rmdir "$dir"
 }
 trap cleanup EXIT
@@ -102,9 +103,7 @@ for attempt in {1..150}; do
   fi
   sleep 0.1
 done
-bridge_options=()
-if [ "$combined" -ge 5 ]; then bridge_options+=(--with-microstrain); fi
-"$bridge_binary" --socket "$dir/mqtt.sock" "${bridge_options[@]}" "${bridge_clock[@]}" > "$dir/bridge.log" 2>&1 &
+"$sensor_bridge" --socket "$dir/mqtt.sock" "${first_sensors[@]}" "${bridge_clock[@]}" > "$dir/bridge.log" 2>&1 &
 bridge=$!
 if [ "$combined" -ge 1 ]; then
   for attempt in {1..300}; do
@@ -115,32 +114,21 @@ if [ "$combined" -ge 1 ]; then
     fi
     sleep 0.1
   done
-  "$altimeter_binary" --socket "$dir/mqtt.sock" "${bridge_clock[@]}" > "$dir/altimeter.log" 2>&1 &
-  altimeter=$!
-  if [ "$combined" -ge 2 ]; then
-    mini_svs_options=()
-    if [ "$combined" -ge 4 ]; then mini_svs_options+=(--with-mini-ct); fi
-    "$mini_svs_binary" --socket "$dir/mqtt.sock" "${mini_svs_options[@]}" "${bridge_clock[@]}" > "$dir/mini_svs.log" 2>&1 &
-    mini_svs=$!
-  fi
-  if [ "$combined" -ge 3 ]; then
-    "$dvl_binary" --socket "$dir/mqtt.sock" "${bridge_clock[@]}" > "$dir/dvl.log" 2>&1 &
-    dvl=$!
-  fi
+  "$sensor_bridge" --socket "$dir/mqtt.sock" "${other_sensors[@]}" "${bridge_clock[@]}" > "$dir/others.log" 2>&1 &
+  others=$!
 fi
+show_bridge_logs() {
+  tail -n 40 "$dir/bridge.log" >&2
+  if [ -f "$dir/others.log" ]; then tail -n 40 "$dir/others.log" >&2; fi
+}
 while kill -0 "$docker_pid" 2>/dev/null; do
-  if ! kill -0 "$bridge" 2>/dev/null || { [ "$combined" -ge 1 ] && ! kill -0 "$altimeter" 2>/dev/null; } ||
-     { [ "$combined" -ge 2 ] && ! kill -0 "$mini_svs" 2>/dev/null; } ||
-     { [ "$combined" -ge 3 ] && ! kill -0 "$dvl" 2>/dev/null; }; then
+  if ! kill -0 "$bridge" 2>/dev/null || { [ -n "${others:-}" ] && ! kill -0 "$others" 2>/dev/null; }; then
     for attempt in {1..20}; do
       if ! kill -0 "$docker_pid" 2>/dev/null; then break; fi
       sleep 0.1
     done
     if kill -0 "$docker_pid" 2>/dev/null; then
-      tail -n 40 "$dir/bridge.log" >&2
-      if [ "$combined" -ge 1 ]; then tail -n 40 "$dir/altimeter.log" >&2; fi
-      if [ "$combined" -ge 2 ]; then tail -n 40 "$dir/mini_svs.log" >&2; fi
-      if [ "$combined" -ge 3 ]; then tail -n 40 "$dir/dvl.log" >&2; fi
+      show_bridge_logs
       echo "A sensor bridge exited before the test completed." >&2; exit 1
     fi
     break
@@ -148,9 +136,6 @@ while kill -0 "$docker_pid" 2>/dev/null; do
   sleep 0.1
 done
 if ! wait "$docker_pid"; then
-  tail -n 40 "$dir/bridge.log" >&2
-  if [ "$combined" -ge 1 ] && [ -f "$dir/altimeter.log" ]; then tail -n 40 "$dir/altimeter.log" >&2; fi
-  if [ "$combined" -ge 2 ] && [ -f "$dir/mini_svs.log" ]; then tail -n 40 "$dir/mini_svs.log" >&2; fi
-  if [ "$combined" -ge 3 ] && [ -f "$dir/dvl.log" ]; then tail -n 40 "$dir/dvl.log" >&2; fi
+  show_bridge_logs
   echo "Isolated sensor bridge test failed." >&2; exit 1
 fi

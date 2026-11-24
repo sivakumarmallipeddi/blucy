@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One launcher for the Blucy software-in-the-loop setup:
-#   Gazebo (headless) -> sensor bridges (--clock firmware) -> firmware routers,
+#   Gazebo (headless) -> sensor_bridge (--clock firmware) -> firmware routers,
 #   NGC, controllers, ThrustMapping -> thruster bridge -> Gazebo thrusters.
 #
 # The firmware runs in Docker with bounded real-time scheduling (needed by
@@ -49,7 +49,7 @@ fi
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 build="$root/mqtt_bridge/build"
 firmware="${BLUCY_FIRMWARE_DIR:-$root/firmware}"
-for binary in altimeter_bridge orientation_bridge mini_svs_bridge dvl_bridge thruster_bridge; do
+for binary in sensor_bridge thruster_bridge; do
   [ -x "$build/$binary" ] || { echo "Missing $build/$binary; build mqtt_bridge first (see README.md)." >&2; exit 1; }
 done
 [ -f "$firmware/wsl-drone-home/rob/bin/mqtt_thrusters.par" ] ||
@@ -152,10 +152,8 @@ start_bridge() {  # start_bridge <name> <binary> <args...>
   "$@" > "$run/$name.out" 2> "$run/$name.err" &
   bridges+=("$!"); bridge_names+=("$name")
 }
-start_bridge orientation "$build/orientation_bridge" --socket "$sock" --with-microstrain --clock firmware "${rate_options[@]}"
-start_bridge altimeter "$build/altimeter_bridge" --socket "$sock" --clock firmware "${rate_options[@]}"
-start_bridge mini_svs "$build/mini_svs_bridge" --socket "$sock" --with-mini-ct --clock firmware "${rate_options[@]}"
-start_bridge dvl "$build/dvl_bridge" --socket "$sock" --clock firmware "${rate_options[@]}"
+start_bridge sensors "$build/sensor_bridge" --socket "$sock" --clock firmware "${rate_options[@]}" \
+  --orientation --microstrain --altimeter --mini-svs --mini-ct --dvl
 "$build/thruster_bridge" --socket "$sock" > "$run/thruster.out" 2> "$run/thruster.err" &
 thruster=$!
 echo "Bridges running: ${bridge_names[*]} thruster"

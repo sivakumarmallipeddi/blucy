@@ -23,7 +23,9 @@
 #include <cstdint>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
+#include <vector>
 
 namespace blucy
 {
@@ -110,14 +112,16 @@ private:
 struct BridgeOptions
 {
   std::string socket;
-  bool flag = false;  // the bridge's optional extra flag, e.g. --with-microstrain
+  std::set<std::string> flags;  // on/off options that were given, e.g. "--altimeter"
   ClockMode clockMode = ClockMode::Simulation;
   double minRate = 0.95, maxRate = 1.05;
+  bool Has(const std::string &flag) const { return flags.count(flag) > 0; }
 };
 
-// Parses: --socket <path> [<flag>] [--clock simulation|firmware]
-//         [--min-rate R] [--max-rate R]. flag may be nullptr.
+// Parses: --socket <path> [any of the allowed on/off flags]
+//         [--clock simulation|firmware] [--min-rate R] [--max-rate R].
 // Throws std::invalid_argument on bad arguments.
-BridgeOptions ParseBridgeOptions(int argc, const char *const *argv, const char *flag);
-std::string BridgeUsage(const char *program, const char *flag);
+BridgeOptions ParseBridgeOptions(int argc, const char *const *argv,
+                                 const std::vector<std::string> &allowedFlags);
+std::string BridgeUsage(const char *program, const std::vector<std::string> &allowedFlags);
 }
