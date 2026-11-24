@@ -314,7 +314,6 @@ terminals if you set one.
 | Thruster directions | `python3 -B gazebo/test_thruster_directions.py --rpm 2000` | — | signs measured (2026-11-24) |
 | IMU world reference | `python3 mqtt_bridge/test_imu_reference.py -v` | Docker | passed 2026-11-23 (Copilot session); not re-run since |
 | DVL plugin | `python3 -m unittest discover -s gazebo -p 'test_dvl_system.py' -v` | GPU rendering | not re-run since 2026-11-23 |
-| Sensor launcher | `python3 -m unittest discover -s gazebo -p 'test_sensor_profile.py' -v` | — | not re-run since 2026-11-23 |
 
 ### 6.1 Unit tests
 

@@ -20,5 +20,6 @@ shows each file's history.
 | `firmware_runtime/run_clock_orientation_probe.sh`, `clock_orientation_probe.sh`, `mqtt_bridge/clock_orientation_probe.cc`, `clock_probe_guard.hh` | First firmware-clock test (orientation only) | `--clock firmware` in all bridges and `run_orientation_bridge_probe.sh --firmware-clock --realtime` |
 | `mqtt_bridge/bridge.py`, `__init__.py`, `requirements.txt` | Old Python MQTT traffic monitor | `mosquitto_sub`, run logs |
 | `gazebo/worlds/emptyworld.world` | Unused world | `gazebo/worlds/underwater.world` |
+| `gazebo/sensor_profile.py`, `test_sensor_profile.py` | Old shortcut that only ran `launch_gazebo.sh`, and its test | `launch_gazebo.sh` |
 | `check_progress.sh` | Printed fixed status text | Status section of the guide |
 | `WORLD_AND_URDF_INTEGRATION.md` | Notes on how the world includes the URDF (partly outdated) | Guide section 7.1 |
