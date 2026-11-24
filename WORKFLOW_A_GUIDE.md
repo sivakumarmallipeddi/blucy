@@ -92,7 +92,7 @@ bridge sends rpm to Gazebo → the vehicle turns → the IMU reading changes.
 | `firmware_runtime/run_orientation_bridge_probe.sh` | Combined sensor test; `orientation_bridge_probe.sh` runs inside Docker |
 | `firmware_runtime/Dockerfile` | Recipe for the `blucy-firmware-baseline` image |
 | `run_hmi.sh` | Start the HMI |
-| `mqtt_bridge/` | Bridges (`*_bridge.cc`), conversions (`*_message.cc`), firmware clock gate (`firmware_clock.cc`), unit tests (`test_*.cc`) |
+| `mqtt_bridge/` | Bridges (`*_bridge.cc`), conversions (`*_message.cc`), firmware clock gate (`firmware_clock.cc`); unit tests in `mqtt_bridge/tests/` |
 | `gazebo/` | World, URDF, meshes, plugin source, Gazebo tests |
 | `config/mqtt_topic_catalog.csv` | Inventory of 657 firmware topic names ([11](#11-history-of-earlier-tests)) |
 | `firmware/` | Separate checkout of the vehicle firmware; never modified; not in this repository |
@@ -149,7 +149,7 @@ detail: [gazebo/plugins/README.md](gazebo/plugins/README.md).
 ```bash
 cmake -S mqtt_bridge -B mqtt_bridge/build
 cmake --build mqtt_bridge/build -j4
-ctest --test-dir mqtt_bridge/build --output-on-failure   # 5 suites
+ctest --test-dir mqtt_bridge/build --output-on-failure   # 6 suites
 ```
 
 ### 4.4 Docker image
@@ -306,20 +306,25 @@ terminals if you set one.
 
 | Test | Command | Needs | Last result |
 | --- | --- | --- | --- |
-| Unit tests | `ctest --test-dir mqtt_bridge/build --output-on-failure` | build | 5/5 pass |
+| Unit tests | `ctest --test-dir mqtt_bridge/build --output-on-failure` | build | 6/6 pass |
 | Combined sensor test | `run_orientation_bridge_probe.sh --with-microstrain` | Gazebo running | pass |
 | …with the real firmware clock | add `--firmware-clock --realtime` | Gazebo running, headless | pass (2026-11-24) |
 | Open-loop check | `run_closed_loop.sh --realtime --open-loop-check` | — | pass (2026-11-24) |
 | Heading-hold check | `run_closed_loop.sh --realtime --heading-hold-check` | — | runs; criteria not met ([6.4](#64-heading-hold-check)) |
 | Thruster directions | `python3 -B gazebo/test_thruster_directions.py --rpm 2000` | — | signs measured (2026-11-24) |
-| IMU world reference | `python3 mqtt_bridge/test_imu_reference.py -v` | Docker | passed 2026-11-23 (Copilot session); not re-run since |
+| IMU world reference | `python3 gazebo/test_imu_reference.py -v` | Docker | passed 2026-11-23 (Copilot session); not re-run since |
 | DVL plugin | `python3 -m unittest discover -s gazebo -p 'test_dvl_system.py' -v` | GPU rendering | not re-run since 2026-11-23 |
 
 ### 6.1 Unit tests
 
-`altimeter_message`, `orientation_message` (orientation, gyro signs, DVL),
-`mini_svs_message`, `thruster_message` (parsing, channel table, watchdog,
-options) and `firmware_clock` (gate, restamping, options).
+One test program per conversion library, in `mqtt_bridge/tests/`:
+`test_altimeter_message`, `test_orientation_message` (orientation, gyro
+signs), `test_mini_svs_message`, `test_dvl_message`, `test_thruster_message`
+(parsing, channel table, watchdog, options) and `test_firmware_clock` (gate,
+restamping, options). Each feeds made-up inputs to the pure conversion code
+and checks the exact output; no Gazebo, MQTT or Docker is needed. Run them
+after any change to a `*_message.cc` or `firmware_clock.cc`, and update the
+expected values when a behaviour is changed on purpose.
 
 ### 6.2 Combined sensor test
 
