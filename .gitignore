@@ -8,3 +8,5 @@ build/
 *.a
 __pycache__/
 *.pyc
+# Closed-loop run logs
+/logs/

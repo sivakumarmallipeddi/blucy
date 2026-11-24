@@ -1051,6 +1051,44 @@ mqtt_bridge/build/thruster_bridge --socket <private-broker-socket> [--timeout 0.
   limits but has not been checked against a datasheet.
 - Do not run another publisher on `/blucy/thrusterN/rpm`.
 
+### Closed-loop launcher and open-loop check
+
+[run_closed_loop.sh](firmware_runtime/run_closed_loop.sh) starts the whole
+software-in-the-loop setup with one command:
+
+1. Gazebo, headless (`launch_gazebo.sh -s -r --headless-rendering`), unless
+   `--use-running-gazebo` is given.
+2. The firmware in Docker ([closed_loop.sh](firmware_runtime/closed_loop.sh)):
+   Clock, ThrustMapping, NGC, the five measure routers, Filter_Alt, the
+   angular and vertical controllers, `mqtt_thrusters` and `mqtt_ana_dig_io`.
+   The simulated sensor drivers are **not** started; the Gazebo bridges
+   replace them. Bounded real-time scheduling, same limits as the other
+   `--realtime` tests.
+3. The four sensor bridges with `--clock firmware`, and the thruster bridge.
+
+No controller is enabled. All manual forces are set to 0 at start and on exit,
+and the thruster bridge stops first on shutdown, so the thrusters are set to
+0 rpm. Any process that exits stops the whole run. Logs, including every MQTT
+message, go to `logs/closed_loop-<time>/` (ignored by Git).
+
+```bash
+# Open-loop check: about 25 s after the sensors reach the firmware
+bash firmware_runtime/run_closed_loop.sh --realtime --open-loop-check
+# Or just run everything for 10 minutes
+bash firmware_runtime/run_closed_loop.sh --realtime --duration 600
+```
+
+The open-loop check uses the firmware's own path: with no controller running,
+NGC copies `NGC/force/<axis>/manual` to the reference force that
+ThrustMapping turns into thruster commands. For yaw (`tr` = +40) and then
+heave (`fw` = +50), it records 5 s with zero force as a drift baseline, 5 s
+with the force, and then sets the force back to 0. It passes if, after
+subtracting the drift, the firmware's `NGC/pose/psi/actual` increases
+(clockwise) and `NGC/pose/z/actual` increases (deeper).
+
+A dry run without real-time permissions confirmed the container setup and
+cleanup (Clock.out then fails, as expected). The full run has not been done yet.
+
 ### Isolated orientation message test
 
 The configured FOG inputs are `ib_ins/roll`, `ib_ins/pitch` and `ib_ins/heading`. The angular

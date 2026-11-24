@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# Runs inside the firmware container for run_closed_loop.sh.
+# Firmware controllers and the simulated thruster driver, with a private
+# broker that the host bridges reach through /bridge/mqtt.sock. The simulated
+# sensor drivers are NOT started: Gazebo bridges replace them.
+#
+# Usage: closed_loop.sh <duration-seconds> <open-loop-check 0|1>
+set -eu
+# Logs are written as root without CAP_CHOWN; keep them deletable by the host user.
+umask 000
+duration="${1:?duration}"
+open_loop="${2:?open-loop flag}"
+
+drivers=(mqtt_ana_dig_io mqtt_thrusters)
+controllers=(Clock ThrustMapping MeasureRouting_Ang MeasureRouting_HorPos MeasureRouting_HorVel
+  MeasureRouting_VerPos MeasureRouting_Alt NGC Filter_Alt Control_AngPos Control_AngVel Control_VerPos)
+pids=()
+names=()
+mkdir -p /tmp/drivers /tmp/controllers
+logs=/bridge/logs
+mkdir -p "$logs"
+export LD_LIBRARY_PATH=/firmware/drivers/c++-mscl
+
+publish() { mosquitto_pub -h 127.0.0.1 -q 1 -t "$1" -m "$2"; }
+zero_forces() {
+  for axis in fu fv fw tr; do publish "NGC/force/$axis/manual" "0 0 1 0" 2>/dev/null || true; done
+}
+cleanup() {
+  zero_forces
+  sleep 0.5
+  for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+  wait 2>/dev/null || true
+}
+trap cleanup EXIT
+trap 'exit 143' TERM INT  # so the EXIT trap (zero forces) also runs on docker stop
+
+for name in "${drivers[@]}"; do
+  cp "/firmware/wsl-drone-home/rob/bin/$name" "/firmware/wsl-drone-home/rob/bin/$name.par" /tmp/drivers/
+  chmod u+x "/tmp/drivers/$name"
+  config="/tmp/drivers/$name.par"
+  if ! grep -A 1 '^# simulation flag:' "$config" | grep -qx '1'; then
+    echo "$name is not configured for simulation; refusing to run." >&2
+    exit 1
+  fi
+  sed -i '/^# process priority$/{n;s/^[0-9][0-9]*$/1/;}' "$config"
+done
+for name in "${controllers[@]}"; do
+  base="/firmware/wsl-drone-home/rob/Roboworld/sushidrop/$name"
+  mkdir -p "/tmp/controllers/$name"
+  cp "$base/bin/x86/Sushidrop/$name.out" "/tmp/controllers/$name/"
+  chmod u+x "/tmp/controllers/$name/$name.out"
+  cp -R "$base/robots/sushidrop/config" "/tmp/controllers/$name/config"
+  config="/tmp/controllers/$name/config/topics.cfg"
+  sed -i -E 's/^(Broker-address:|Ground-Broker-address:)[[:space:]]+.*/\1 127.0.0.1/' "$config"
+  if ! grep -Eq '^Broker-address:[[:space:]]+127\.0\.0\.1$' "$config"; then
+    echo "Could not configure local broker for $name." >&2
+    exit 1
+  fi
+done
+
+printf 'user root\nlistener 1883 127.0.0.1\nlistener 0 /bridge/mqtt.sock\nallow_anonymous true\n' > /tmp/mosquitto.conf
+mosquitto -c /tmp/mosquitto.conf > "$logs/broker.log" 2>&1 &
+pids+=("$!"); names+=(broker)
+for attempt in {1..50}; do
+  if [ -S /bridge/mqtt.sock ] && publish test/ready ready 2>/dev/null; then break; fi
+  if [ "$attempt" -eq 50 ]; then cat "$logs/broker.log" >&2; echo "MQTT broker did not start." >&2; exit 1; fi
+  sleep 0.1
+done
+chmod 777 /bridge/mqtt.sock
+stdbuf -oL mosquitto_sub -h 127.0.0.1 -t '#' -v > "$logs/topics.log" 2>&1 &
+pids+=("$!"); names+=(subscriber)
+sleep 0.5
+zero_forces
+
+for name in "${controllers[@]}"; do
+  (cd "/tmp/controllers/$name" && exec "./$name.out" "/tmp/controllers/$name/config/") > "$logs/$name.log" 2>&1 &
+  pids+=("$!"); names+=("$name")
+done
+for name in "${drivers[@]}"; do
+  (cd /tmp/drivers && exec "./$name" "$name.par") > "$logs/$name.log" 2>&1 &
+  pids+=("$!"); names+=("$name")
+done
+
+check_processes() {
+  local i
+  for i in "${!pids[@]}"; do
+    if ! kill -0 "${pids[$i]}" 2>/dev/null; then
+      echo "Firmware process exited: ${names[$i]}" >&2
+      tail -n 20 "$logs/${names[$i]}.log" >&2 2>/dev/null || true
+      return 1
+    fi
+  done
+}
+
+# Ready for the host bridges once the firmware clock runs.
+for attempt in {1..100}; do
+  if grep -q '^clock/timestamp ' "$logs/topics.log"; then break; fi
+  check_processes || exit 1
+  if [ "$attempt" -eq 100 ]; then echo "Firmware clock did not start." >&2; exit 1; fi
+  sleep 0.1
+done
+touch /bridge/ready
+echo "Firmware stack running: ${names[*]}"
+
+# Wait until the routers publish heading and depth from the Gazebo bridges.
+for attempt in {1..600}; do
+  if grep -q '^NGC/pose/psi/actual .* 1 ' "$logs/topics.log" &&
+     grep -q '^NGC/pose/z/actual .* 1 ' "$logs/topics.log"; then break; fi
+  check_processes || exit 1
+  if [ "$attempt" -eq 600 ]; then
+    echo "No heading or depth from the routers after 60 s; are the bridges publishing?" >&2
+    exit 1
+  fi
+  sleep 0.1
+done
+echo "Sensor feedback reaches the firmware (heading and depth)."
+touch /bridge/feedback
+
+# Latest valid value of a topic in the log.
+latest() { awk -v t="$1" '$1 == t && $4 == 1 { v = $2 } END { if (v == "") exit 1; print v }' "$logs/topics.log"; }
+hold() {  # hold <axis> <value> <seconds>: keep publishing a manual force
+  local end=$((SECONDS + $3))
+  while [ "$SECONDS" -lt "$end" ]; do
+    publish "NGC/force/$1/manual" "$2 0 1 0"
+    check_processes || exit 1
+    sleep 0.2
+  done
+}
+# step <axis> <value> <topic> <expected sign> <label>: baseline 5 s, force 5 s, 0.
+step() {
+  local axis="$1" value="$2" topic="$3" expect="$4" label="$5" a b c
+  a="$(latest "$topic")"; hold "$axis" 0 5
+  b="$(latest "$topic")"; hold "$axis" "$value" 5
+  c="$(latest "$topic")"; hold "$axis" 0 1
+  awk -v a="$a" -v b="$b" -v c="$c" -v e="$expect" -v l="$label" -v topic="$topic" 'BEGIN {
+    pi = atan2(0, -1)
+    d0 = b - a; d1 = c - b
+    if (topic ~ /psi/) {  # wrap heading differences to [-pi, pi]
+      while (d0 > pi) d0 -= 2*pi; while (d0 < -pi) d0 += 2*pi
+      while (d1 > pi) d1 -= 2*pi; while (d1 < -pi) d1 += 2*pi
+    }
+    change = d1 - d0
+    ok = (e > 0 ? change > 0 : change < 0) && (change > 0 ? change : -change) > 0.01
+    printf "%s: %s before %.4f, after baseline %.4f, after force %.4f; drift-corrected change %+.4f -> %s\n",
+      l, topic, a, b, c, change, ok ? "PASS" : "FAIL"
+    exit !ok
+  }'
+}
+
+if [ "$open_loop" = 1 ]; then
+  echo "Open-loop check: manual forces only; no controller is enabled."
+  failed=0
+  step tr 40 NGC/pose/psi/actual 1 "Yaw (tr=+40, clockwise expected)" || failed=1
+  step fw 50 NGC/pose/z/actual 1 "Heave (fw=+50, down expected)" || failed=1
+  zero_forces
+  if [ "$failed" = 0 ]; then echo "Open-loop check passed."; else echo "Open-loop check FAILED." >&2; fi
+  exit "$failed"
+fi
+
+echo "Running for $duration s. Press Ctrl+C on the host to stop."
+end=$((SECONDS + duration))
+while [ "$SECONDS" -lt "$end" ]; do
+  check_processes || exit 1
+  sleep 1
+done
+echo "Duration reached."
