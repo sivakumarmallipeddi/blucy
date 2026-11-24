@@ -1126,6 +1126,39 @@ stays within 0.05 rad (about 3°) from some point on and the mean error over
 the last 10 s is within 0.05 rad. It also reports overshoot, settling time,
 the spread of the error over the last 10 s, and the yaw force range.
 
+### Watching the simulation and connecting the HMI
+
+**Gazebo window (`--gui`).** `run_closed_loop.sh --realtime --gui` keeps the
+Gazebo server headless and opens a separate Gazebo window that attaches to it
+(`launch_gazebo.sh -g`, rendered on the GPU through WSL's D3D12 driver).
+Closing the window does not stop the simulation. Measured on this machine
+(2026-11-24): with the window open the server ran at about 0.92 with 60 Hz
+scene updates and 0.94 with 30 Hz; the world now uses 30 Hz
+(`<state_hertz>` of the SceneBroadcaster). The combined server+GUI mode
+(`ign gazebo -r world`, no `-s`) ran at 0.77–0.93 with software rendering.
+Because of this, `--gui` lets the bridges accept 0.9–1.05 instead of
+0.95–1.05 (user decision): the firmware clock can run up to about 10% ahead
+of the simulation. Use headless runs for timing-critical work and tuning.
+`--duration 0` runs until Ctrl+C.
+
+**HMI connection (`--hmi`).** The HMI in `firmware/HMI-devs` (Python/Qt)
+connects to the vehicle broker over TCP port 1883 (the port is fixed in
+`controller/DataHandler.py`; the address is `broker-ip` in
+`~/.blucy-logger/config.json`). `--hmi` publishes the simulated broker on
+`127.0.0.1:1883` only, using a Docker bridge network instead of
+`--network none`. Set the HMI's `broker-ip` to `127.0.0.1`. The system
+Mosquitto service in WSL also listens on 1883, so it must be moved to another
+port first (needs sudo; see the commands in the README of this step). The
+launcher refuses `--hmi` while 1883 is in use.
+
+From reading the HMI code: it displays telemetry (heading, forces, references,
+thruster enable states, CTD and others), switches sensor power
+(`ana_dig_io/DOxx`, handled by the simulated `mqtt_ana_dig_io`) and cameras,
+and starts scripts on the vehicle over SSH (not applicable in simulation). No
+code that publishes setpoints or controller commands was found; its embedded
+windows open web pages, including "SiNAPS" at `http://localhost:9200`, which
+may be the command interface but is not in this repository.
+
 ### Isolated orientation message test
 
 The configured FOG inputs are `ib_ins/roll`, `ib_ins/pitch` and `ib_ins/heading`. The angular

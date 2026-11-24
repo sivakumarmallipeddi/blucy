@@ -4,12 +4,13 @@
 # broker that the host bridges reach through /bridge/mqtt.sock. The simulated
 # sensor drivers are NOT started: Gazebo bridges replace them.
 #
-# Usage: closed_loop.sh <duration-seconds> <mode: run|open-loop|heading-hold>
+# Usage: closed_loop.sh <duration-seconds> <mode: run|open-loop|heading-hold> [hmi 0|1]
 set -eu
 # Logs are written as root without CAP_CHOWN; keep them deletable by the host user.
 umask 000
 duration="${1:?duration}"
 mode="${2:?mode}"
+hmi="${3:-0}"
 case "$mode" in run|open-loop|heading-hold) ;; *) echo "Invalid mode: $mode" >&2; exit 2 ;; esac
 
 drivers=(mqtt_ana_dig_io mqtt_thrusters)
@@ -65,7 +66,11 @@ for name in "${controllers[@]}"; do
   fi
 done
 
-printf 'user root\nlistener 1883 127.0.0.1\nlistener 0 /bridge/mqtt.sock\nallow_anonymous true\n' > /tmp/mosquitto.conf
+# With the HMI option the container port 1883 is published to the host's
+# 127.0.0.1:1883 only (see run_closed_loop.sh), so listen on all container interfaces.
+broker_address=127.0.0.1
+if [ "$hmi" = 1 ]; then broker_address=0.0.0.0; fi
+printf 'user root\nlistener 1883 %s\nlistener 0 /bridge/mqtt.sock\nallow_anonymous true\n' "$broker_address" > /tmp/mosquitto.conf
 mosquitto -c /tmp/mosquitto.conf > "$logs/broker.log" 2>&1 &
 pids+=("$!"); names+=(broker)
 for attempt in {1..50}; do
@@ -225,9 +230,13 @@ if [ "$mode" = heading-hold ]; then
   exit $?
 fi
 
-echo "Running for $duration s. Press Ctrl+C on the host to stop."
+if [ "$duration" = 0 ]; then
+  echo "Running until stopped. Press Ctrl+C on the host to stop."
+else
+  echo "Running for $duration s. Press Ctrl+C on the host to stop."
+fi
 end=$((SECONDS + duration))
-while [ "$SECONDS" -lt "$end" ]; do
+while [ "$duration" = 0 ] || [ "$SECONDS" -lt "$end" ]; do
   check_processes || exit 1
   sleep 1
 done

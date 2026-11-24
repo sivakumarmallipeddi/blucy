@@ -10,32 +10,40 @@ set -eu
 
 usage() {
   cat >&2 <<'EOF'
-Usage: bash firmware_runtime/run_closed_loop.sh --realtime [--open-loop-check|--heading-hold-check] [--duration SECONDS] [--use-running-gazebo]
+Usage: bash firmware_runtime/run_closed_loop.sh --realtime [--gui] [--hmi] [--open-loop-check|--heading-hold-check] [--duration SECONDS] [--use-running-gazebo]
   --open-loop-check     apply a manual yaw force, then a manual dive force, and check
                         that heading and depth change the way the firmware intends
   --heading-hold-check  first closed loop: turn on the firmware heading controller with a
                         target 0.5 rad clockwise, run 30 s, report settling and accuracy
-  --duration SECONDS    how long to run without a check (default 300)
+  --gui                 open a Gazebo window to watch the vehicle (GPU on WSL). The window
+                        slows Gazebo to about 0.94x, so the bridges accept 0.9x-1.05x
+                        instead of 0.95x-1.05x; use headless runs for timing-critical work
+  --hmi                 make the simulated vehicle broker reachable at 127.0.0.1:1883 so the
+                        HMI can connect (set its broker-ip to 127.0.0.1). Port 1883 must be
+                        free: the system Mosquitto service must not use it
+  --duration SECONDS    how long to run without a check (default 300; 0 = until Ctrl+C)
   --use-running-gazebo  use a Gazebo you already started headless with -r
 Logs: logs/closed_loop-<time>/ (firmware, bridges and every MQTT message).
 EOF
   exit 2
 }
-realtime=0; mode=run; duration=300; own_gazebo=1
+realtime=0; mode=run; duration=300; own_gazebo=1; gui=0; hmi=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --realtime) realtime=1 ;;
     --open-loop-check) [ "$mode" = run ] || usage; mode=open-loop ;;
     --heading-hold-check) [ "$mode" = run ] || usage; mode=heading-hold ;;
     --use-running-gazebo) own_gazebo=0 ;;
+    --gui) gui=1 ;;
+    --hmi) hmi=1 ;;
     --duration) [ "$#" -ge 2 ] || usage; duration="$2"; shift ;;
     *) usage ;;
   esac
   shift
 done
 [ "$realtime" = 1 ] || usage
-if ! [[ "$duration" =~ ^[0-9]+$ ]] || [ "$duration" -lt 10 ]; then
-  echo "--duration must be at least 10 seconds." >&2; exit 2
+if ! [[ "$duration" =~ ^[0-9]+$ ]] || { [ "$duration" -ne 0 ] && [ "$duration" -lt 10 ]; }; then
+  echo "--duration must be 0 (until Ctrl+C) or at least 10 seconds." >&2; exit 2
 fi
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -49,6 +57,15 @@ done
 firmware="$(cd -- "$firmware" && pwd -P)"
 docker image inspect blucy-firmware-baseline >/dev/null 2>&1 ||
   { echo "Missing blucy-firmware-baseline image; see WORKFLOW_A_GUIDE.md." >&2; exit 1; }
+network_options=(--network none)
+if [ "$hmi" = 1 ]; then
+  if ss -Hltn 'sport = :1883' 2>/dev/null | grep -q .; then
+    echo "Port 1883 is in use (probably the system Mosquitto service). See the guide: 'HMI connection'." >&2
+    exit 1
+  fi
+  # Localhost only: the HMI on this machine can connect, nothing else can.
+  network_options=(--network bridge --publish 127.0.0.1:1883:1883)
+fi
 cpu="$(awk '/^Cpus_allowed_list:/ {split($2, groups, ","); split(groups[1], range, "-"); print range[1]}' /proc/self/status)"
 [ -n "$cpu" ] || { echo "Could not determine an allowed CPU." >&2; exit 1; }
 
@@ -57,7 +74,7 @@ mkdir -p "$run"
 chmod 770 "$run"
 echo "Logs: $run"
 
-gazebo=""; docker_pid=""; bridges=(); bridge_names=(); thruster=""
+gazebo=""; gui_pid=""; docker_pid=""; bridges=(); bridge_names=(); thruster=""
 stop_all() {
   trap - EXIT INT TERM
   # Thrusters first: the bridge publishes 0 rpm on exit.
@@ -69,6 +86,7 @@ stop_all() {
     if [[ "$container_id" =~ ^[0-9a-f]{64}$ ]]; then docker stop -t 3 "$container_id" >/dev/null 2>&1 || true; fi
   fi
   if [ -n "$docker_pid" ]; then wait "$docker_pid" 2>/dev/null || true; fi
+  if [ -n "$gui_pid" ]; then kill -INT -- -"$gui_pid" 2>/dev/null || true; fi
   if [ -n "$gazebo" ]; then
     kill -INT -- -"$gazebo" 2>/dev/null || true; sleep 3; kill -KILL -- -"$gazebo" 2>/dev/null || true
   fi
@@ -94,14 +112,22 @@ if [ "$own_gazebo" = 1 ]; then
   gazebo=$!
 fi
 wait_for_stats || { tail -n 20 "$run/gazebo.log" >&2 2>/dev/null; echo "Gazebo world statistics not available." >&2; exit 1; }
+rate_options=()
+if [ "$gui" = 1 ]; then
+  echo "Opening the Gazebo window (closing it does not stop the simulation)..."
+  setsid bash "$root/launch_gazebo.sh" -g > "$run/gazebo_gui.log" 2>&1 < /dev/null &
+  gui_pid=$!
+  rate_options=(--min-rate 0.9)
+fi
 echo "Gazebo is running."
 
 # Long enough for startup plus the check (open loop about 25 s, heading
 # hold about 35 s) or the duration.
 container_seconds=$((duration + 90))
 if [ "$mode" != run ]; then container_seconds=150; fi
+if [ "$mode" = run ] && [ "$duration" = 0 ]; then container_seconds=0; fi  # 0 = no time limit
 echo "Starting firmware (bounded real-time scheduling on CPU $cpu)..."
-docker run --rm --cidfile "$run/container-id" --network none --read-only \
+docker run --rm --cidfile "$run/container-id" "${network_options[@]}" --read-only \
   --tmpfs /tmp:rw,nosuid,nodev,exec,size=128m \
   --cap-drop ALL --cap-add SYS_NICE --user 0:0 --group-add "$(id -g)" --cpus 0.25 \
   --cpuset-cpus "$cpu" --ulimit rtprio=1:1 --ulimit rttime=100000:100000 \
@@ -110,7 +136,7 @@ docker run --rm --cidfile "$run/container-id" --network none --read-only \
   --mount "type=bind,src=$root/firmware_runtime/closed_loop.sh,dst=/closed_loop.sh,readonly" \
   --mount "type=bind,src=$run,dst=/bridge" \
   --entrypoint /usr/bin/timeout blucy-firmware-baseline \
-  --kill-after=3s "${container_seconds}s" bash /closed_loop.sh "$duration" "$mode" &
+  --kill-after=3s "${container_seconds}s" bash /closed_loop.sh "$duration" "$mode" "$hmi" &
 docker_pid=$!
 for attempt in $(seq 1 300); do
   if [ -f "$run/ready" ] && [ -S "$run/mqtt.sock" ]; then break; fi
@@ -126,10 +152,10 @@ start_bridge() {  # start_bridge <name> <binary> <args...>
   "$@" > "$run/$name.out" 2> "$run/$name.err" &
   bridges+=("$!"); bridge_names+=("$name")
 }
-start_bridge orientation "$build/orientation_bridge" --socket "$sock" --with-microstrain --clock firmware
-start_bridge altimeter "$build/altimeter_bridge" --socket "$sock" --clock firmware
-start_bridge mini_svs "$build/mini_svs_bridge" --socket "$sock" --with-mini-ct --clock firmware
-start_bridge dvl "$build/dvl_bridge" --socket "$sock" --clock firmware
+start_bridge orientation "$build/orientation_bridge" --socket "$sock" --with-microstrain --clock firmware "${rate_options[@]}"
+start_bridge altimeter "$build/altimeter_bridge" --socket "$sock" --clock firmware "${rate_options[@]}"
+start_bridge mini_svs "$build/mini_svs_bridge" --socket "$sock" --with-mini-ct --clock firmware "${rate_options[@]}"
+start_bridge dvl "$build/dvl_bridge" --socket "$sock" --clock firmware "${rate_options[@]}"
 "$build/thruster_bridge" --socket "$sock" > "$run/thruster.out" 2> "$run/thruster.err" &
 thruster=$!
 echo "Bridges running: ${bridge_names[*]} thruster"

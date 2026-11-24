@@ -17,6 +17,9 @@
     <plugin
       filename="ignition-gazebo-scene-broadcaster-system"
       name="ignition::gazebo::systems::SceneBroadcaster">
+      <!-- 30 Hz scene updates for GUI windows (default 60); keeps the
+           server closer to real time while a window is open. -->
+      <state_hertz>30</state_hertz>
     </plugin>
     <plugin filename="ignition-gazebo-imu-system"
       name="ignition::gazebo::systems::Imu"/>
