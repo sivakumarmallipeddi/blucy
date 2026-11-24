@@ -16,7 +16,13 @@ std::array<std::string, 3> GyroToPayloads(const ignition::msgs::IMU &imu)
     throw std::invalid_argument("IMU message has no header or angular velocity");
   const auto timestamp = SimulationMilliseconds(imu.header());
   const auto &gyro = imu.angular_velocity();
-  const std::array<double, 3> values{gyro.x(), gyro.y(), gyro.z()};
+  // Each rate is the time derivative of the matching angle that
+  // OrientationToPayloads sends: roll = -Gazebo roll, pitch = +Gazebo pitch,
+  // heading = -Gazebo yaw. So X = -wx, Y = +wy, Z = -wz. Without this, yaw
+  // rate had the opposite sign to heading (measured in the open-loop check),
+  // which would make the heading controller's derivative term unstable.
+  // 0.0 - v avoids printing "-0.000000" for a zero rate.
+  const std::array<double, 3> values{0.0 - gyro.x(), gyro.y(), 0.0 - gyro.z()};
   std::array<std::string, 3> payloads;
   for (std::size_t i = 0; i < values.size(); ++i)
   {

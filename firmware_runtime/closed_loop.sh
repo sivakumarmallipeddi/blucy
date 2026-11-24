@@ -4,12 +4,13 @@
 # broker that the host bridges reach through /bridge/mqtt.sock. The simulated
 # sensor drivers are NOT started: Gazebo bridges replace them.
 #
-# Usage: closed_loop.sh <duration-seconds> <open-loop-check 0|1>
+# Usage: closed_loop.sh <duration-seconds> <mode: run|open-loop|heading-hold>
 set -eu
 # Logs are written as root without CAP_CHOWN; keep them deletable by the host user.
 umask 000
 duration="${1:?duration}"
-open_loop="${2:?open-loop flag}"
+mode="${2:?mode}"
+case "$mode" in run|open-loop|heading-hold) ;; *) echo "Invalid mode: $mode" >&2; exit 2 ;; esac
 
 drivers=(mqtt_ana_dig_io mqtt_thrusters)
 controllers=(Clock ThrustMapping MeasureRouting_Ang MeasureRouting_HorPos MeasureRouting_HorVel
@@ -25,7 +26,13 @@ publish() { mosquitto_pub -h 127.0.0.1 -q 1 -t "$1" -m "$2"; }
 zero_forces() {
   for axis in fu fv fw tr; do publish "NGC/force/$axis/manual" "0 0 1 0" 2>/dev/null || true; done
 }
+controllers_off() {
+  for loop in angular/position angular/velocity vertical/position; do
+    publish "controls/$loop/execution/command" "0 0 1" 2>/dev/null || true
+  done
+}
 cleanup() {
+  controllers_off
   zero_forces
   sleep 0.5
   for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
@@ -147,7 +154,7 @@ step() {
   }'
 }
 
-if [ "$open_loop" = 1 ]; then
+if [ "$mode" = open-loop ]; then
   echo "Open-loop check: manual forces only; no controller is enabled."
   failed=0
   step tr 40 NGC/pose/psi/actual 1 "Yaw (tr=+40, clockwise expected)" || failed=1
@@ -155,6 +162,67 @@ if [ "$open_loop" = 1 ]; then
   zero_forces
   if [ "$failed" = 0 ]; then echo "Open-loop check passed."; else echo "Open-loop check FAILED." >&2; fi
   exit "$failed"
+fi
+
+if [ "$mode" = heading-hold ]; then
+  # First closed loop: the unchanged angular position controller, force mode
+  # (angular velocity controller off), with the firmware's configured gains.
+  psi0="$(latest NGC/pose/psi/actual)"
+  target="$(awk -v p="$psi0" 'BEGIN { pi = atan2(0, -1); t = p + 0.5; while (t > pi) t -= 2*pi; printf "%.6f", t }')"
+  echo "Heading-hold check: heading $psi0 rad, target $target rad (0.5 rad clockwise)."
+  echo "Controller gains: $(tr '\n' ' ' < /tmp/controllers/Control_AngPos/config/AngPosControl.cfg)"
+  hold tr 0 2
+  start_line=$(wc -l < "$logs/topics.log")
+  publish NGC/pose/psi/manual "$target 0 1 0"
+  sleep 0.3
+  publish controls/angular/position/execution/command "2 0 1"
+  aborted=0
+  for _ in $(seq 1 150); do  # 30 s, checking every 0.2 s
+    check_processes || exit 1
+    if ! awk -v t="$target" -v from="$start_line" 'NR > from {
+        if ($1 == "NGC/pose/psi/actual" && $4 == 1) { e = t - $2; pi = atan2(0, -1)
+          while (e > pi) e -= 2*pi; while (e < -pi) e += 2*pi; last_e = e }
+        if ($1 == "NGC/velocity/body/r/actual" && $4 == 1) last_r = $2 }
+      END { if ((last_e > 1.5 || last_e < -1.5) || (last_r > 1 || last_r < -1)) exit 1 }' "$logs/topics.log"; then
+      echo "SAFETY ABORT: heading error over 1.5 rad or yaw rate over 1 rad/s." >&2
+      aborted=1; break
+    fi
+    sleep 0.2
+  done
+  controllers_off
+  zero_forces
+  sleep 0.5
+  awk -v t="$target" -v from="$start_line" -v aborted="$aborted" '
+    function wrap(x) { while (x > pi) x -= 2*pi; while (x < -pi) x += 2*pi; return x }
+    BEGIN { pi = atan2(0, -1); t0 = "" }
+    NR <= from { next }
+    $1 == "controls/angular/position/execution/status" && $2 == 3 && running == 0 { running = 1 }
+    $1 == "NGC/force/tr/actual" && running { if ($2 > maxtr) maxtr = $2; if ($2 < mintr) mintr = $2 }
+    $1 == "NGC/pose/psi/actual" && $4 == 1 && running {
+      if (t0 == "") { t0 = $3; e0 = wrap(t - $2) }
+      n++; time[n] = ($3 - t0) / 1000.0; err[n] = wrap(t - $2)
+    }
+    END {
+      if (n < 20) { print "Heading-hold check FAILED: too few heading samples while the controller ran."; exit 1 }
+      settle = -1
+      for (i = 1; i <= n; i++) {
+        ok = 1
+        for (j = i; j <= n; j++) if (err[j] > 0.05 || err[j] < -0.05) { ok = 0; break }
+        if (ok) { settle = time[i]; break }
+      }
+      overshoot = 0
+      for (i = 1; i <= n; i++) if (-err[i] * (e0 > 0 ? 1 : -1) > overshoot) overshoot = -err[i] * (e0 > 0 ? 1 : -1)
+      tail_start = time[n] - 10; m = 0; s = 0; s2 = 0
+      for (i = 1; i <= n; i++) if (time[i] >= tail_start) { m++; s += err[i]; s2 += err[i] * err[i] }
+      mean = s / m; sd = sqrt(s2 / m - mean * mean > 0 ? s2 / m - mean * mean : 0)
+      printf "Controller ran %.1f s: initial error %+.3f rad, overshoot %.3f rad, ", time[n], e0, overshoot
+      if (settle >= 0) printf "settled within 0.05 rad after %.1f s", settle; else printf "did NOT settle within 0.05 rad"
+      printf "; last 10 s: mean error %+.4f rad, spread %.4f rad; yaw force range %.0f to %.0f\n", mean, sd, mintr, maxtr
+      ok = !aborted && settle >= 0 && (mean > -0.05 && mean < 0.05)
+      print (ok ? "Heading-hold check passed." : "Heading-hold check FAILED.")
+      exit !ok
+    }' "$logs/topics.log"
+  exit $?
 fi
 
 echo "Running for $duration s. Press Ctrl+C on the host to stop."

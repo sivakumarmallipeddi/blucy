@@ -10,20 +10,23 @@ set -eu
 
 usage() {
   cat >&2 <<'EOF'
-Usage: bash firmware_runtime/run_closed_loop.sh --realtime [--open-loop-check] [--duration SECONDS] [--use-running-gazebo]
+Usage: bash firmware_runtime/run_closed_loop.sh --realtime [--open-loop-check|--heading-hold-check] [--duration SECONDS] [--use-running-gazebo]
   --open-loop-check     apply a manual yaw force, then a manual dive force, and check
                         that heading and depth change the way the firmware intends
-  --duration SECONDS    how long to run without --open-loop-check (default 300)
+  --heading-hold-check  first closed loop: turn on the firmware heading controller with a
+                        target 0.5 rad clockwise, run 30 s, report settling and accuracy
+  --duration SECONDS    how long to run without a check (default 300)
   --use-running-gazebo  use a Gazebo you already started headless with -r
 Logs: logs/closed_loop-<time>/ (firmware, bridges and every MQTT message).
 EOF
   exit 2
 }
-realtime=0; open_loop=0; duration=300; own_gazebo=1
+realtime=0; mode=run; duration=300; own_gazebo=1
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --realtime) realtime=1 ;;
-    --open-loop-check) open_loop=1 ;;
+    --open-loop-check) [ "$mode" = run ] || usage; mode=open-loop ;;
+    --heading-hold-check) [ "$mode" = run ] || usage; mode=heading-hold ;;
     --use-running-gazebo) own_gazebo=0 ;;
     --duration) [ "$#" -ge 2 ] || usage; duration="$2"; shift ;;
     *) usage ;;
@@ -93,9 +96,10 @@ fi
 wait_for_stats || { tail -n 20 "$run/gazebo.log" >&2 2>/dev/null; echo "Gazebo world statistics not available." >&2; exit 1; }
 echo "Gazebo is running."
 
-# Long enough for startup, the open-loop check (about 25 s) or the duration.
+# Long enough for startup plus the check (open loop about 25 s, heading
+# hold about 35 s) or the duration.
 container_seconds=$((duration + 90))
-if [ "$open_loop" = 1 ]; then container_seconds=150; fi
+if [ "$mode" != run ]; then container_seconds=150; fi
 echo "Starting firmware (bounded real-time scheduling on CPU $cpu)..."
 docker run --rm --cidfile "$run/container-id" --network none --read-only \
   --tmpfs /tmp:rw,nosuid,nodev,exec,size=128m \
@@ -106,7 +110,7 @@ docker run --rm --cidfile "$run/container-id" --network none --read-only \
   --mount "type=bind,src=$root/firmware_runtime/closed_loop.sh,dst=/closed_loop.sh,readonly" \
   --mount "type=bind,src=$run,dst=/bridge" \
   --entrypoint /usr/bin/timeout blucy-firmware-baseline \
-  --kill-after=3s "${container_seconds}s" bash /closed_loop.sh "$duration" "$open_loop" &
+  --kill-after=3s "${container_seconds}s" bash /closed_loop.sh "$duration" "$mode" &
 docker_pid=$!
 for attempt in $(seq 1 300); do
   if [ -f "$run/ready" ] && [ -S "$run/mqtt.sock" ]; then break; fi

@@ -1099,6 +1099,33 @@ firmware agree in sign for yaw and heave. At the end the bridges log "MQTT
 broker disconnected", because the firmware container (and its broker) stops
 first; the thruster bridge sets 0 rpm when that happens.
 
+### Gyro sign fix and heading-hold check
+
+**Gyro signs (changed 2026-11-24, user decision).** The open-loop run showed
+the yaw rate with the opposite sign to heading: heading rose by about
++0.11 rad/s while `NGC/velocity/body/r/actual` read −0.118 rad/s. The heading
+controller uses `de = dψref/dt − r` with `Kd_force` = 1116, so this would have
+turned its damping into anti-damping. The MicroStrain gyro bridge now sends
+each rate as the time derivative of the matching angle the orientation bridge
+sends: `scaledGyroX` = −wx (roll), `scaledGyroY` = +wy (pitch),
+`scaledGyroZ` = −wz (heading), where w is Gazebo's sensor-frame angular
+velocity. A unit test checks that each rate's sign matches the change in its
+angle. Roll and pitch conventions remain unverified against the real device,
+and the router still maps gyro X to both p and q.
+
+**Heading-hold check.** `run_closed_loop.sh --realtime --heading-hold-check`
+turns on the unchanged angular position controller (command `2` on
+`controls/angular/position/execution/command`) with the target 0.5 rad
+clockwise of the current heading (`NGC/pose/psi/manual`). The angular velocity
+controller stays off, so the controller sets the yaw force `tr` directly
+(force mode) with the configured gains: Kp 12500, Ki 1116, Kd 1116, which
+saturate `tr` (±100) at about 0.5° of error. It runs 30 s and aborts early if
+the heading error exceeds 1.5 rad or the yaw rate exceeds 1 rad/s. Afterwards
+all controllers are turned off and all forces set to 0. It passes if the error
+stays within 0.05 rad (about 3°) from some point on and the mean error over
+the last 10 s is within 0.05 rad. It also reports overshoot, settling time,
+the spread of the error over the last 10 s, and the yaw force range.
+
 ### Isolated orientation message test
 
 The configured FOG inputs are `ib_ins/roll`, `ib_ins/pitch` and `ib_ins/heading`. The angular

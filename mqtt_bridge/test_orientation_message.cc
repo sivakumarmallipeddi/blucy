@@ -184,9 +184,32 @@ int main()
   gyro.mutable_angular_velocity()->set_y(-0.5);
   gyro.mutable_angular_velocity()->set_z(0.75);
   const auto gyroPayload = blucy::GyroToPayloads(gyro);
-  Check(gyroPayload[0] == "0.250000 3456 1" &&
+  Check(gyroPayload[0] == "-0.250000 3456 1" &&
         gyroPayload[1] == "-0.500000 3456 1" &&
-        gyroPayload[2] == "0.750000 3456 1", "gyro axes and timestamp");
+        gyroPayload[2] == "-0.750000 3456 1", "gyro axes follow roll, pitch and heading signs");
+  {
+    // A rotation that increases heading (clockwise from above, Gazebo yaw
+    // decreasing) must give a positive yaw rate.
+    ignition::msgs::IMU before = gyro, after = gyro;
+    SetRpy(before, 0.1, -0.05, 0.30);
+    SetRpy(after, 0.12, -0.04, 0.29);
+    const auto a0 = blucy::OrientationToPayloads(before), a1 = blucy::OrientationToPayloads(after);
+    ignition::msgs::IMU rates = gyro;
+    rates.mutable_angular_velocity()->set_x(0.02);   // Gazebo roll increasing
+    rates.mutable_angular_velocity()->set_y(0.01);   // Gazebo pitch increasing
+    rates.mutable_angular_velocity()->set_z(-0.01);  // Gazebo yaw decreasing
+    const auto r = blucy::GyroToPayloads(rates);
+    for (int i = 0; i < 3; ++i)
+    {
+      const double angleChange = std::stod(a1[i]) - std::stod(a0[i]);
+      const double rate = std::stod(r[i]);
+      Check(angleChange * rate > 0, "gyro rate sign matches orientation angle change");
+    }
+    rates.mutable_angular_velocity()->set_x(0);
+    rates.mutable_angular_velocity()->set_z(0);
+    const auto zero = blucy::GyroToPayloads(rates);
+    Check(zero[0] == "0.000000 3456 1" && zero[2] == "0.000000 3456 1", "zero rate is not printed as -0");
+  }
   gyro.mutable_angular_velocity()->set_y(std::numeric_limits<double>::quiet_NaN());
   Check(RejectedGyro(gyro), "nonfinite gyro");
   gyro.mutable_angular_velocity()->set_y(0);
