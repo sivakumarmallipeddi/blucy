@@ -21,3 +21,4 @@ shows each file's history.
 | `mqtt_bridge/bridge.py`, `__init__.py`, `requirements.txt` | Old Python MQTT traffic monitor | `mosquitto_sub`, run logs |
 | `gazebo/worlds/emptyworld.world` | Unused world | `gazebo/worlds/underwater.world` |
 | `check_progress.sh` | Printed fixed status text | Status section of the guide |
+| `WORLD_AND_URDF_INTEGRATION.md` | Notes on how the world includes the URDF (partly outdated) | Guide section 7.1 |

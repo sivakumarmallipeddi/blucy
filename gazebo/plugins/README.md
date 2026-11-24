@@ -115,6 +115,5 @@ ldd ./gazebo/plugins/lib/libApplyBuoyancySystem.so
 
 ---
 
-**Status**: Production-ready  
-**Last Updated**: 2024-11-19  
+**Last Updated**: 2026-11-24 (see `WORKFLOW_A_GUIDE.md` for the whole simulation)  
 **Architecture**: Standalone CMake (no ROS2 required)

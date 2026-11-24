@@ -174,6 +174,5 @@ sudo apt install -y cmake libignition-gazebo6-dev libignition-math6-dev
 
 ---
 
-**Last Updated**: 2024-11-19  
+**Last Updated**: 2026-11-24 (see `WORKFLOW_A_GUIDE.md` for the whole simulation)  
 **Architecture**: Professional separation of source, binaries, and build artifacts  
-**Status**: Production-ready
