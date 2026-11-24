@@ -109,7 +109,7 @@ bash ./launch_gazebo.sh
 Gazebo Simulation Engine
 │
 ├─ World: underwater.world
-│   ├─ Physics: 0.0005 s maximum timestep
+│   ├─ Physics: 0.001 s maximum timestep
 │   ├─ Plugins: Physics, UserCommands, Contact, ApplyLinkWrench, IMU, Sensors
 │   ├─ Test seabed: top at z=-40 m
 │   ├─ Lighting: Directional light (sun)
@@ -147,7 +147,7 @@ Gazebo Simulation Engine
 7. Gazebo parses URDF `<gazebo>` plugin definitions
 8. Gazebo loads each plugin `.so` file
 9. Plugins initialize (PreUpdate, Configure, etc.)
-10. Simulation loop starts (0.0005 s maximum step)
+10. Simulation loop starts (0.001 s maximum step)
 11. Plugins update each frame
 
 ---

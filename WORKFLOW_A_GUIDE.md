@@ -765,17 +765,23 @@ timestamp the firmware clock actually published.
 
 | World | Speed (mean, min–max) |
 | --- | --- |
-| `underwater.world` as checked in (0.5 ms physics step) | 0.56 (0.38–0.62) |
+| `underwater.world` with the previous 0.5 ms physics step | 0.56 (0.38–0.62) |
 | Same, rendering sensors and Fuel model removed | 0.67 (0.43–0.82) |
-| Same world with a 1 ms physics step | 1.00 (0.98–1.06) |
+| Same world with a 1 ms physics step (now the default) | 1.00 (0.98–1.06) |
 
-With the checked-in 0.5 ms step, the probe stops after about 4 s because the
-speed stays near 0.6. A smoke test without Docker (fake clock publisher,
-private broker and Gazebo partition) passed with a 1 ms step, both when Gazebo
-started running and when it started paused and was unpaused. One paused-start
-run failed with a brief dip to about 0.88 just after play, so the margin is
-small. Changing the world's physics step is a separate decision and has not
-been made.
+With the previous 0.5 ms step, the probe stopped after about 4 s because the
+speed stayed near 0.6. The world's physics step was therefore changed to 1 ms
+(`max_step_size` 0.001, matching the physics block's name `1ms`) on
+2026-11-24. The thruster direction test was repeated with the 1 ms step and
+gave the same signs and similar magnitudes, so the thruster channel table is
+unchanged.
+
+With the 1 ms step, the real `--realtime` probe passed on 2026-11-24 (user
+approved, one run): first sample stamped with firmware clock 2206 ms, measured
+Gazebo speed 0.9999, 8 s of publishing, and all three topics matched
+published firmware timestamps. A smoke test without Docker also passed when
+Gazebo started paused and was then unpaused; one such run failed on a brief
+dip to about 0.88 just after play, so the margin is small.
 
 To run it, start Gazebo running (`-r`), then in another terminal:
 
