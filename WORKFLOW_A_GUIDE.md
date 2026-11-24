@@ -1087,7 +1087,17 @@ subtracting the drift, the firmware's `NGC/pose/psi/actual` increases
 (clockwise) and `NGC/pose/z/actual` increases (deeper).
 
 A dry run without real-time permissions confirmed the container setup and
-cleanup (Clock.out then fails, as expected). The full run has not been done yet.
+cleanup (Clock.out then fails, as expected).
+
+**Result (user run, 2026-11-24): passed.** Gazebo ran at about 0.99 with
+firmware timestamps. Yaw: `tr` = +40 gave BOW −1200 and STERN +1200 rpm
+commands, and heading changed by +0.55 rad (about 32°, clockwise) in 5 s after
+drift correction. Heave: `fw` = +50 gave VF and VR −1500 rpm commands, and
+depth increased by 0.53 m. So the complete actuation path (NGC →
+ThrustMapping → thruster bridge → Gazebo) and the sensor path back to the
+firmware agree in sign for yaw and heave. At the end the bridges log "MQTT
+broker disconnected", because the firmware container (and its broker) stops
+first; the thruster bridge sets 0 rpm when that happens.
 
 ### Isolated orientation message test
 
