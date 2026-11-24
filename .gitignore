@@ -10,3 +10,5 @@ __pycache__/
 *.pyc
 # Closed-loop run logs
 /logs/
+# HMI Python environment
+/.venv-hmi/

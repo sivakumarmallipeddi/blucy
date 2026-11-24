@@ -1151,6 +1151,21 @@ Mosquitto service in WSL also listens on 1883, so it must be moved to another
 port first (needs sudo; see the commands in the README of this step). The
 launcher refuses `--hmi` while 1883 is in use.
 
+**HMI in WSL (set up 2026-11-24).** `run_hmi.sh` starts it with its own
+Python environment `.venv-hmi` (ignored by Git). `python3-venv` is not
+installed, so the environment was made without pip and uses the system pip:
+
+```bash
+python3 -m venv --without-pip --system-site-packages .venv-hmi
+.venv-hmi/bin/python -m pip install PySide6 pyqtgraph paramiko python-dotenv pywebview "paho-mqtt<2"
+```
+
+`paho-mqtt` must be 1.x: the HMI creates `mqtt.Client()` without the callback
+API version that 2.x requires. `~/.blucy-logger/config.json` was created with
+the HMI defaults except `broker-ip` and `ground-machine-ip` = `127.0.0.1`;
+change `broker-ip` back to the vehicle address for real use. A hidden start
+(offscreen) showed no errors.
+
 From reading the HMI code: it displays telemetry (heading, forces, references,
 thruster enable states, CTD and others), switches sensor power
 (`ana_dig_io/DOxx`, handled by the simulated `mqtt_ana_dig_io`) and cameras,
