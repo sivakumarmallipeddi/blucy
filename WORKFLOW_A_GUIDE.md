@@ -517,6 +517,18 @@ depth, then drives forward with `NGC/force/fu` rising from 27 to 61 N and
   `dvl_altitude_m`) and `ib_ins/input/dvlWaterSpeed1/*` (water track). No
   `sensors/DVL/*` message exists, and `NGC/velocity/body/u/raw` and `v/raw`
   are invalid (0) for the whole log: the controller had no velocity input.
+  The reason is in `MeasureRouting_HorVel`: it picks one source from
+  `sensors/measures/horizontal_velocity/sensor` (1 GPS-AHRS, the value it
+  publishes at start-up; 2 DVL; 6 USBL). In this log the selector stayed at 1,
+  so the router copied the MicroStrain's GNSS velocity (`us_imu/northVelocity`,
+  `eastVelocity`, `speed`, `heading`), which is invalid underwater (all 0,
+  valid 0; `NGC/velocity/inertial/course/raw` −1.783 rad = `us_imu/heading`
+  257.84°). In DVL mode it reads `sensors/DVL/surge` and `sway` as body-frame
+  u (forward) and v (starboard, from `xDot = u cos ψ − v sin ψ`), and uses
+  them only when both carry the same timestamp and valid = 1. The bridge
+  meets all three conditions, and the combined test selects 2. On the vehicle
+  nothing publishes `sensors/DVL/*` (the DVL is wired to the INS), so the
+  DVL mode has no input there.
 - *`ib_ins/navigation/surge_speed`/`sway_speed` are not vehicle speed.* They
   stay within ±0.06 m/s with mean 0 while the DVL shows 0.37 m/s; they are
   iXblue's wave-motion (surge/sway/heave) outputs.
@@ -545,8 +557,10 @@ depth, then drives forward with `NGC/force/fu` rising from 27 to 61 N and
   9 Hz, and FOG 10 Hz. The log's 10 Hz cap limits these values.
 
 Open questions: the DVL alignment angle configured in the INS (to confirm
-the 45° starboard rotation); whether velocity feedback (`sensors/DVL/*`) is
-meant to be used at all, since the vehicle ran without it; whether the PA200
+the 45° starboard rotation; if confirmed, the bridge must rotate the DVL
+velocity back into the body frame, because the router expects surge
+forward and sway starboard); which program is meant to publish
+`sensors/DVL/*` on the vehicle; whether the PA200
 is tilted; and whether 3-beam solutions are used. Fortress reports `nan` angle steps for a
 one-ray scan; consumers must not assume they are finite.
 
