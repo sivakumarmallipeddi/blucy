@@ -14,3 +14,5 @@ __pycache__/
 /.venv-hmi/
 # Ground-station program (vendor binaries, 45 MB; kept local only)
 /ground_station/
+# Personal Claude Code settings
+/.claude/settings.local.json
