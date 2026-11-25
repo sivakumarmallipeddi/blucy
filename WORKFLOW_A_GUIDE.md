@@ -97,6 +97,7 @@ bridge sends rpm to Gazebo → the vehicle turns → the IMU reading changes.
 | `config/mqtt_topic_catalog.csv` | Inventory of 657 firmware topic names ([11](#11-history-of-earlier-tests)) |
 | `firmware/` | Separate checkout of the vehicle firmware; never modified; not in this repository |
 | `ALTITUDE_ROUTER_ISSUE.txt` | Firmware defect report for the altitude router |
+| `FIRMWARE_INTERFACE.md` | Every topic the firmware needs, who provides it (vehicle, simulation) and the firmware to-do list; regenerate the input list with `firmware_runtime/list_firmware_inputs.py` |
 | `archive/` | Superseded tests and tools, not maintained ([archive/README.md](archive/README.md)) |
 | `logs/` | Run logs (ignored by Git) |
 
