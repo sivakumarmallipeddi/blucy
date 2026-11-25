@@ -216,11 +216,15 @@ firmware_runtime/run_closed_loop.sh --hmi   # first terminal
 ```
 
 The script refuses to start unless every broker address is `127.0.0.1`.
-The bundled 3D library (JOGL) has Windows DLLs only. On Linux the program uses
-JOGL 2.0-rc11 Linux libraries from Maven Central
-(`ground_station/jogl-linux-2.0-rc11/`). They are the closest published
-version: the same functions as the bundled DLLs except 44 rarely used OpenGL
-calls. On Windows, Java 8 x64 with the bundled DLLs also works
+The bundled 3D library (JOGL) is older than 2.0-rc11 and has Windows DLLs
+only; no Linux build of it is published. On Linux the script therefore puts
+JOGL 2.0-rc11 (Java classes and Linux libraries from Maven Central, in
+`ground_station/jogl-linux-2.0-rc11/`) ahead of the bundled classes. The
+window starts this way (2026-11-25). Messages about missing
+`*-natives-linux-amd64.jar` are harmless (the libraries load from the
+folder). The thread for surface telemetry (`SushidropGroundTopicThread`) stops
+at start-up on a topic missing from `topics.cfg`; the vehicle threads are not
+affected. On Windows, Java 8 x64 with the bundled DLLs also works
 (`java -jar sushidrop.jar` from `hmi/robots/sushidrop`). The joypad program
 (`pilot_devices/Joypad`) is a Windows debug build without source.
 

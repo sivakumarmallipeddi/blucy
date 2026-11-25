@@ -27,7 +27,12 @@ if ! ss -Hltn 'sport = :1883' 2>/dev/null | grep -q .; then
   echo "Note: nothing listens on port 1883 yet; start firmware_runtime/run_closed_loop.sh --hmi." >&2
 fi
 
+# The jar bundles an older JOGL (before 2.0-rc11) with Windows libraries only.
+# JOGL 2.0-rc11 is the oldest version with Linux libraries, so its Java
+# classes go first on the class path to match its libraries.
+cp="$libs/gluegen-rt-2.0-rc11.jar:$libs/jogl-all-2.0-rc11.jar:$app/sushidrop.jar"
+
 # The program reads ../../../robots/sushidrop/config/topics.cfg, so it must
 # start from its own folder.
 cd "$app"
-exec java -Djava.library.path="$libs" -jar sushidrop.jar "$@"
+exec java -Djava.library.path="$libs" -cp "$cp" Launcher "$@"

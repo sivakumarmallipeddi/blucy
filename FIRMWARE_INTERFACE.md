@@ -129,8 +129,9 @@ subscribes to them:
 | `ana_dig_io/DOxx` (power commands, e.g. DO08 DVL, DO06 PA200) | HMI | `mqtt_ana_dig_io` | simulated `mqtt_ana_dig_io` in Docker |
 | `ana_dig_io/DIxx` (power status) | `mqtt_ana_dig_io` | HMI | simulated `mqtt_ana_dig_io` |
 | `clock/timestamp`, `clock/dt` | `Clock` | every program and driver | firmware `Clock` |
-| `controls/<loop>/execution/command` (`2 0 1` start, `0 0 1` stop) | — (no UI sends it) | controllers | `closed_loop.sh` |
-| `NGC/pose/*/manual`, `NGC/force/*/manual`, references | — | `NGC` | `closed_loop.sh` |
+| `controls/<loop>/execution/command` (`2 0 1` start, `0 0 1` stop) | ground station (`sushidrop.jar`); at start-up it stops `vertical/altitude` and `vertical/position` | controllers | ground station, or `closed_loop.sh` by script |
+| `NGC/pose/*/manual`, `NGC/force/*/manual`, references | ground station (to be recorded panel by panel) | `NGC` | ground station, or `closed_loop.sh` |
+| `HMI/timeStamp`, `ground/HMI/timeStamp` (heartbeat: firmware clock value only, about 4 Hz) | ground station | no firmware program | ground station |
 
 The channel-to-thruster table and signs are in
 [WORKFLOW_A_GUIDE.md §7.4](WORKFLOW_A_GUIDE.md#74-thruster-bridge).
@@ -221,12 +222,12 @@ while the DVL stays at 17.7 m. The firmware's altitude comes from the PA200.
 Check whether the PA200 is tilted (a 30° tilt gives exactly 15 %) before
 relying on altitude control.
 
-### 4.6 No user interface for targets and controllers
+### 4.6 Ground station for targets and controllers
 
-No program publishes controller start/stop commands
-(`controls/<loop>/execution/command`) or the manual and target values the NGC
-reads. The HMI only reads telemetry and switches power. Missions need such a
-program. In the simulation, `closed_loop.sh` does this job.
+The Python HMI only reads telemetry and switches power. Commands come from
+the Java ground station `sushidrop.jar` (guide §4.7), which now runs against
+the simulation. Its full command list is still to be recorded panel by
+panel. Automated tests keep using `closed_loop.sh`.
 
 ### 4.7 Deferred: USBL and GPS position
 
