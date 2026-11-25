@@ -140,6 +140,14 @@ clicked, with the simulation running (recording kept locally in
 `logs/ground_station/`). Payload `value timestamp 1`, stamped with the
 firmware clock.
 
+**Caveat.** While the ground-station window was open, Gazebo ran at 0.83–0.93×
+real time, so the sensor bridge held back sensor samples (it accepts
+0.95–1.05×). From about 330 s of firmware time (when the clicking started) to
+the end, no heading sample reached the firmware. The commands and the
+firmware's outputs below are correct, but the controllers worked without
+feedback; this session does not show whether they control the vehicle
+properly.
+
 | Topic | Values seen | Firmware reaction in the simulation |
 | --- | --- | --- |
 | `HMI/timeStamp`, `ground/HMI/timeStamp` | clock value, about 4 Hz | none (no subscriber) |
