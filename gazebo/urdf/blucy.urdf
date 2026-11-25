@@ -873,6 +873,11 @@
       xyz="0 0 0" />
   </joint>
   <gazebo reference="altimeter">
+    <!-- Tritech PA200 altimeter: 20 deg conical beam, 0.7-100 m, 1 mm resolution.
+         The beam axis is the lidar x axis, pitched +90 deg to point straight down
+         (body -z). An 11 x 11 ray grid spans +/-10 deg; sensor_bridge keeps the
+         rays inside the 10 deg half-angle cone and reports the nearest echo,
+         like the real device. -->
     <sensor name="altimeter_range" type="gpu_lidar">
       <pose>0 0 0 0 1.5707963267948966 0</pose>
       <always_on>true</always_on>
@@ -881,16 +886,22 @@
       <lidar>
         <scan>
           <horizontal>
-            <samples>1</samples>
+            <samples>11</samples>
             <resolution>1</resolution>
-            <min_angle>0</min_angle>
-            <max_angle>0</max_angle>
+            <min_angle>-0.17453292519943295</min_angle>
+            <max_angle>0.17453292519943295</max_angle>
           </horizontal>
+          <vertical>
+            <samples>11</samples>
+            <resolution>1</resolution>
+            <min_angle>-0.17453292519943295</min_angle>
+            <max_angle>0.17453292519943295</max_angle>
+          </vertical>
         </scan>
         <range>
-          <min>0.3</min>
+          <min>0.7</min>
           <max>100</max>
-          <resolution>0.01</resolution>
+          <resolution>0.001</resolution>
         </range>
       </lidar>
     </sensor>

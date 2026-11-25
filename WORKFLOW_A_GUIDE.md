@@ -424,7 +424,7 @@ Plugin parameters are edited in the URDF; no rebuild is needed.
 | `/blucy/sensors/imu` | FOG mount IMU, 10 Hz, orientation relative to the world |
 | `/blucy/sensors/microstrain/imu` | MicroStrain mount IMU, 10 Hz |
 | `/blucy/sensors/depth` | `Double`, metres below `z = 10` at the miniSVS mount, clamped to 0 above, 10 Hz |
-| `/blucy/sensors/altimeter` | `LaserScan`, one downward ray, 0.3–100 m, 10 Hz; slant range |
+| `/blucy/sensors/altimeter` | `LaserScan`, 11 × 11 rays over ±10° around straight down, 0.7–100 m, 1 mm, 10 Hz ([PA200](#altimeter-tritech-pa200)) |
 | `/blucy/sensors/dvl` | `Param`: `valid`, and when valid velocity and four beam ranges |
 | `/blucy/thruster1/rpm`…`6/rpm` | `Double` motor rpm commands |
 | `/world/underwater_world/stats` | Simulation time, real-time factor, paused |
@@ -441,6 +441,44 @@ seabed is 50 m below the surface.
 | miniSVS | 0.69259 | 0.10057 | −0.28065 |
 | Altimeter | −0.95191 | 0.00057254 | −0.28565 |
 | DVL | −0.50942 | −0.0059041 | −0.29765 |
+
+#### Altimeter (Tritech PA200)
+
+Checked against the vehicle documentation on 2026-11-25 (U-NavCom sheet:
+the page is titled PA-500 but lists the PA200's values; the user confirmed a
+**PA200**, which also matches the firmware topic `pa200/range`).
+
+| Item | PA200 specification | Model |
+| --- | --- | --- |
+| Mounting | vertical, in a clamp on the frame, looking down | joint `rpy 0 0 0`; Ø 47 × 161 mm cylinder along body z; measures from its lower end ✔ |
+| Pointing | straight down | lidar x axis pitched +90° → body −z ✔ |
+| Beam | 20° conical, nearest echo | 11 × 11 rays over ±10°; `sensor_bridge` keeps the 81 rays inside the 10° half-angle and reports the nearest echo |
+| Range | 0.7–100 m | 0.7–100 m (was 0.3 m, the PA500 value) |
+| Resolution | 1 mm digital | lidar 1 mm; payload 3 decimals (was 1 cm and 9 decimals) |
+| Rate | — | 10 Hz (the firmware driver reads every 100 ms) |
+| Position | — (to be checked against CAD) | x −0.952, y 0.0006, z −0.286 m from `base_link`; about 3 cm above the lowest point of the hull |
+| Mass | — (to be checked) | 1.15 kg |
+
+Effect of the cone: with the vehicle tilted less than 10°, a flat seabed gives
+the **vertical** height, as the real device does. At the start (roll 0.17 rad
+= 9.7°) Gazebo measured 44.721 m nearest echo against 45.315 m for the centre
+ray alone (the old single-ray model, 1.3 % long). The vehicle rolls back and
+forth at the start (initial roll and the buoyancy restoring moment) until the
+hydrodynamic damping settles it; within ±10° the reading stays at the vertical
+height. Beyond 10° of tilt both the device and the model report the nearest
+point on the cone's edge. The firmware's tilt correction
+(`range · cos · cos`, currently with the [roll-twice defect](ALTITUDE_ROUTER_ISSUE.txt))
+assumes a slanted reading, so with a cone reading it reports slightly less
+than the true height at small tilts (about 3 % at 9.7° roll with the
+roll-twice formula); this is firmware behaviour, not changed.
+
+Observed artefacts: the first frame after Gazebo starts (simulation time
+1 ms) reads about 2 m, every run (in firmware-clock mode such samples are held
+back while Gazebo's speed is measured). One reading of 8.485 m at 1.1 s was
+seen once with the Fuel turbidity model 4 m away and was not reproduced in 6
+further runs. The model is geometric (no acoustics, noise, multipath or
+seabed type). Gazebo speed with 1, 25 or 121 rays was the same within the
+measurement spread.
 
 **IMU reference.** Gazebo's default IMU reports orientation relative to its
 start pose; the FOG IMU uses the world reference explicitly, so it reports
@@ -481,7 +519,7 @@ as the firmware's simulated drivers, on the same topics.
 | --- | --- | --- | --- |
 | `--orientation` | `/blucy/sensors/imu` | `ib_ins/roll`, `pitch`, `heading` | degrees; roll = −Gazebo roll, pitch = +Gazebo pitch, heading = −Gazebo yaw in [0, 360) |
 | `--microstrain` | `/blucy/sensors/microstrain/imu` | `us_imu/scaledGyroX`, `Y`, `Z` | rad/s, 6 decimals; X = −wx, Y = +wy, Z = −wz (each the rate of the matching angle) |
-| `--altimeter` | `/blucy/sensors/altimeter` | `pa200/range` | metres, 9 decimals; no return or out of range → `0 timestamp 0` |
+| `--altimeter` | `/blucy/sensors/altimeter` | `pa200/range` | metres, 3 decimals (like the real driver); nearest echo inside the 20° cone; no echo in range → `0 timestamp 0` |
 | `--mini-svs` | `/blucy/sensors/depth` | `miniSVS/pressure`, `miniSVS/soundSpeed` | dbar = `10.13 + 1025 · 9.80665 · depth / 10000`; sound speed fixed 1509.046 m/s |
 | `--mini-ct` (needs `--mini-svs`) | (same) | `miniCT/temperature`, `conductivity` | fixed 14.437 and 44.980 from a vehicle log, same timestamp as the depth sample |
 | `--dvl` | `/blucy/sensors/dvl` | `sensors/DVL/surge`, `sway` | m/s; surge = sensor X, sway = −sensor Y; invalid → `0 timestamp 0` |
