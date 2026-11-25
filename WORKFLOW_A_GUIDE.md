@@ -507,28 +507,47 @@ detected geometry assumed stationary). All four returns are needed for
 | Rate | not in the sheet | 2 Hz (placeholder) |
 | Mass | not in the sheet | 4.88 kg (probably including the frame) |
 
-A vehicle log (2025-02-21 10:24:44) shows how the real DVL is wired: it
-feeds the iXblue INS directly, and the INS echoes the inputs it receives as
-`ib_ins/input/dvlGroundSpeed1/*` (bottom track: `xv1`, `xv2`, `xv3` in m/s,
-`dvl_altitude_m`) and `ib_ins/input/dvlWaterSpeed1/*` (water track). No
-`sensors/DVL/*` message appears in that log or in the log behind the topic
-catalog, so on the vehicle nothing publishes them. The `ib_ins/input/*` and
-`ib_ins/navigation/surge_speed`/`sway_speed` topics are not in the firmware
-router's configuration. In the one sample, DVL `xv1` 0.043 / `xv2` −0.015 m/s
-and the INS surge 0.046 / sway −0.026 m/s have the same signs, which fits a
-DVL X axis pointing forward (one small sample, not proof). Other facts from
-the log: the DVL uses a fixed 1500 m/s sound speed while the INS also gets
-1509.06 m/s from the miniSVS; it sends standard deviations of 0 (no quality
-figure); its sample was 0.43 s older than the depth sample; and its altitude
-(22.07 m) was 3.2 m less than the PA200's (25.31 m) at the same moment.
+**Vehicle log `log009` (2025-02-21 10:24:44–10:25:27, 43 s; local copy in
+`logs/vehicle/`, not in git).** The vehicle descends from 7.7 to 10.8 m
+depth, then drives forward with `NGC/force/fu` rising from 27 to 61 N and
+`fv` = 0.
 
-Open questions: the iXblue axis convention for `xv1..xv3` (iXblue's usual
-vessel frame is X forward, Y port, Z up, not checked on this INS); which
-firmware topic the controller actually takes surge/sway from on the vehicle,
-and so what the simulation should publish (the bridge's `sensors/DVL/*` is
-an assumption); the ping rate (needs several consecutive
-`dvlGroundSpeed1/validityTime_100us` values); whether 3-beam solutions are
-used; and why the DVL and PA200 altitudes differ by 3 m. Fortress reports `nan` angle steps for a
+- *Wiring.* The DVL feeds the iXblue INS directly; the INS echoes its inputs
+  as `ib_ins/input/dvlGroundSpeed1/*` (bottom track `xv1..xv3` m/s,
+  `dvl_altitude_m`) and `ib_ins/input/dvlWaterSpeed1/*` (water track). No
+  `sensors/DVL/*` message exists, and `NGC/velocity/body/u/raw` and `v/raw`
+  are invalid (0) for the whole log: the controller had no velocity input.
+- *`ib_ins/navigation/surge_speed`/`sway_speed` are not vehicle speed.* They
+  stay within ±0.06 m/s with mean 0 while the DVL shows 0.37 m/s; they are
+  iXblue's wave-motion (surge/sway/heave) outputs.
+- *Mount rotation.* While driving straight ahead, `xv1` ≈ `xv2` (median
+  direction atan2(xv2, xv1) = 46°, steady for 15 s while the heading turns
+  from 58° to 67°). Forward travel therefore shows up equally on the DVL's X
+  and Y axes: **the DVL's X axis is about 45° from the vehicle's forward
+  axis**, not along it as the model assumes. While descending, `xv3` is
+  negative (−0.17 m/s against a depth rate of +0.17 m/s), so Z is up and,
+  for right-handed axes, Y points to port. That puts X about 45° to
+  **starboard** of forward. Confirm with the DVL alignment angle in the INS
+  configuration before changing the model (it also turns the beams from an X
+  pattern into a + pattern relative to the hull).
+- *Rate.* New DVL samples arrive 0.1 s apart in runs, separated by 0.7–0.9 s
+  gaps (130 samples in 43 s, about 3 Hz on average). The logger itself runs
+  at 10 Hz, so the DVL may be faster than 10 Hz. The model's 2 Hz is too slow.
+- *Altitude.* Depth + DVL altitude is steady (29.3 ± 0.7 m water depth);
+  depth + PA200 range is 32.2 ± 2.6 m. The PA200 reads a median 1.156× the
+  DVL altitude (1/cos 30° = 1.155) and drops to 14.5 m in the last 6 s while
+  the DVL stays at 17.7 m. The firmware's altitude (`NGC/pose/a/raw`) is the
+  PA200 range. A PA200 tilted about 30° from vertical would explain the ratio.
+- *Other.* The DVL uses a fixed 1500 m/s sound speed (the miniSVS gives
+  1509.1, a 0.6% difference); every standard deviation is 0; water-track
+  velocity is noisy (−0.45 to +0.84 m/s on `xv1`). The rates of the other
+  sensors' logs are PA200 10 Hz, miniSVS 2 Hz, miniCT 1 Hz, MicroStrain about
+  9 Hz, and FOG 10 Hz. The log's 10 Hz cap limits these values.
+
+Open questions: the DVL alignment angle configured in the INS (to confirm
+the 45° starboard rotation); whether velocity feedback (`sensors/DVL/*`) is
+meant to be used at all, since the vehicle ran without it; whether the PA200
+is tilted; and whether 3-beam solutions are used. Fortress reports `nan` angle steps for a
 one-ray scan; consumers must not assume they are finite.
 
 ### 7.2 Sensor bridge
