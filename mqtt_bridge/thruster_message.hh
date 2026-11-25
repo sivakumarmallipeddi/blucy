@@ -47,6 +47,19 @@ int VelocityReferenceChannel(const std::string &topic);
 std::string VelocityReferenceTopic(int channel);
 std::string GazeboRpmTopic(int gazeboThruster);
 
+// Thruster power, as switched by the ground station through mqtt_ana_dig_io. topics.cfg
+// pairs channel N with digital output DO0(N-1) (thruster-*-power-command) and reports
+// it on digital input DI0(N-1) (thruster-*-power-status): HR DI00, HL DI01, VF DI02,
+// VR DI03, BOW DI04, STERN DI05. The bridge follows the status, not the command, like
+// a real motor that only runs once its power is actually on.
+std::string PowerStatusTopic(int channel);
+// Returns the channel (1..6) for a thruster power status topic; throws otherwise.
+int PowerStatusChannel(const std::string &topic);
+// Parses an mqtt_ana_dig_io status payload "value timestamp valid" and returns true
+// for power on (value 1), false for off (value 0). Throws std::invalid_argument for
+// any other value, a malformed payload or valid != 1.
+bool ParsePowerStatus(const std::string &payload);
+
 // Converts a firmware velocity reference to the Gazebo motor rpm command using the
 // channel table, the extra scale factor and kMaxMotorRpm saturation. The value is
 // truncated toward zero first, as the real driver's sscanf("%d") does. Throws
@@ -66,6 +79,7 @@ struct ThrusterBridgeOptions
   double timeoutSeconds = kDefaultWatchdogTimeoutSeconds;
   double scale = 1.0;
   bool verbose = false;
+  bool ignorePower = false;  // --ignore-power: run every thruster regardless of its power
   bool help = false;
 };
 

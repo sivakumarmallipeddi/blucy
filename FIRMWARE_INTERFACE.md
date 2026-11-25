@@ -151,7 +151,7 @@ properly.
 | Topic | Values seen | Firmware reaction in the simulation |
 | --- | --- | --- |
 | `HMI/timeStamp`, `ground/HMI/timeStamp` | clock value, about 4 Hz | none (no subscriber) |
-| `controls/<loop>/execution/command` for angular position and velocity, vertical position, altitude and velocity, horizontal position and velocity | `2` start, `0` stop; at start-up `0` to altitude and vertical position | heading and depth controllers started and stopped (status `3` running); the others are not run by `closed_loop.sh` |
+| `controls/<loop>/execution/command` for angular position and velocity, vertical position, altitude and velocity, horizontal position and velocity | `2` start, `0` stop; at start-up `0` to altitude and vertical position | heading and depth controllers started and stopped (status `3` running); the others were not run by `closed_loop.sh` at the time (all are since 2026-11-25) |
 | `NGC/force/fu`, `fv`, `fw`, `tr` `/manual` | −28 … 23 (%) | copied to `NGC/force/*/reference`; thrusters moved |
 | `NGC/velocity/body/u`, `v`, `w`, `r` `/manual` | m/s and rad/s steps | (velocity controllers not running) |
 | `NGC/pose/x`, `y`, `z`, `a` `/manual` | 0, and `z` 5.0 | `NGC/pose/z/reference` 5.0: depth target |
@@ -284,6 +284,8 @@ These matter only if the simulation should behave exactly like `log009`:
   therefore gets no data at all, where the vehicle gets invalid data. The
   result is the same: no update.
 - `sensors/DVL/heave`, `sensors/DVL/altitude` and `valid` are not published.
-- `thrusters/EnableCommand`/`EnableStatus` are not bridged.
+- `thrusters/EnableCommand`/`EnableStatus` are not bridged. Thruster *power*
+  (`ana_dig_io/DI00`–`DI05`) is followed by the thruster bridge since
+  2026-11-25: an unpowered thruster gets 0 rpm.
 - The DVL model's mount rotation (45°?) and rate (2 Hz against about 10 Hz
   bursts) wait for confirmation.

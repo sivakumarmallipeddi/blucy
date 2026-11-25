@@ -79,8 +79,11 @@ class ThrusterBridge
 public:
   ThrusterBridge(const blucy::ThrusterBridgeOptions &options, ThrusterOutputs &outputs)
       : outputs(outputs), watchdog(std::chrono::duration<double>(options.timeoutSeconds)),
-        scale(options.scale), verbose(options.verbose)
+        scale(options.scale), verbose(options.verbose), ignorePower(options.ignorePower)
   {
+    // Every thruster starts unpowered (as the simulated power board reports at start),
+    // unless --ignore-power asks for the old behaviour.
+    powered.fill(ignorePower);
     if (mosquitto_lib_init() != MOSQ_ERR_SUCCESS)
       throw std::runtime_error("Failed to initialize Mosquitto");
     client.reset(mosquitto_new(nullptr, true, this));
@@ -147,7 +150,7 @@ public:
   }
 
   // Expires silent channels and keeps commanding 0 rpm on every channel without a held
-  // command (repeated so it also reaches late-discovered subscribers).
+  // command or without power (repeated so it also reaches late-discovered subscribers).
   void ServiceWatchdog()
   {
     blucy::ThrusterWatchdog::TickResult tick;
@@ -157,8 +160,11 @@ public:
         return;
       tick = watchdog.Tick(std::chrono::steady_clock::now());
       for (int channel = 1; channel <= blucy::kThrusterChannels; ++channel)
-        if (tick.zero[static_cast<std::size_t>(channel - 1)])
+      {
+        const auto index = static_cast<std::size_t>(channel - 1);
+        if (tick.zero[index] || !powered[index])
           outputs.Publish(channel, 0.0);
+      }
     }
     for (int channel = 1; channel <= blucy::kThrusterChannels; ++channel)
       if (tick.expired[static_cast<std::size_t>(channel - 1)])
@@ -174,9 +180,17 @@ private:
     std::string problem;
     if (result != 0)
       problem = "MQTT broker rejected connection: " + std::to_string(result);
-    for (int channel = 1; problem.empty() && channel <= blucy::kThrusterChannels; ++channel)
+    std::vector<std::string> topics;
+    for (int channel = 1; channel <= blucy::kThrusterChannels; ++channel)
     {
-      const auto topic = blucy::VelocityReferenceTopic(channel);
+      topics.push_back(blucy::VelocityReferenceTopic(channel));
+      if (!bridge.ignorePower)
+        topics.push_back(blucy::PowerStatusTopic(channel));
+    }
+    for (const auto &topic : topics)
+    {
+      if (!problem.empty())
+        break;
       const int status = mosquitto_subscribe(client, nullptr, topic.c_str(), 1);
       if (status != MOSQ_ERR_SUCCESS)
         problem = "MQTT subscribe to " + topic + " failed: " + mosquitto_strerror(status);
@@ -212,6 +226,11 @@ private:
         ? std::string(static_cast<const char *>(message->payload),
                       static_cast<std::size_t>(message->payloadlen))
         : std::string();
+    if (topic.rfind("ana_dig_io/", 0) == 0)
+    {
+      bridge.OnPowerStatus(topic, payload);
+      return;
+    }
     int channel = 0;
     std::optional<double> rpm;
     std::string problem;
@@ -234,8 +253,11 @@ private:
       const auto now = std::chrono::steady_clock::now();
       if (rpm)
       {
+        // The command is remembered even without power, so the thruster resumes it as
+        // soon as power returns; until then it gets 0 rpm.
         log = bridge.watchdog.Accept(channel, *rpm, now) && bridge.verbose;
-        bridge.outputs.Publish(channel, *rpm);
+        bridge.outputs.Publish(channel, bridge.powered[static_cast<std::size_t>(channel - 1)]
+                                            ? *rpm : 0.0);
       }
       else if (channel != 0)
         log = bridge.watchdog.Reject(channel, now);  // keeps the channel alive, holds rpm
@@ -255,10 +277,52 @@ private:
                 << '\n';
   }
 
+  // Power status message: switch the channel on or off. Turning off stops the thruster
+  // at once; turning on applies the command already held, if any.
+  void OnPowerStatus(const std::string &topic, const std::string &payload)
+  {
+    int channel = 0;
+    bool on = false;
+    std::string problem;
+    try
+    {
+      channel = blucy::PowerStatusChannel(topic);
+      on = blucy::ParsePowerStatus(payload);
+    }
+    catch (const std::invalid_argument &error)
+    {
+      problem = error.what();
+    }
+
+    bool changed = false;
+    {
+      std::lock_guard<std::mutex> lock(mutex);
+      if (stopping || !error.empty())
+        return;
+      if (problem.empty())
+      {
+        auto &state = powered[static_cast<std::size_t>(channel - 1)];
+        changed = state != on;
+        state = on;
+        const auto held = watchdog.HeldRpm(channel);
+        outputs.Publish(channel, on && held ? *held : 0.0);
+      }
+    }
+
+    if (!problem.empty())
+      std::cerr << "Ignoring " << topic << " '" << payload << "': " << problem
+                << " (keeping the previous power state)\n";
+    else if (changed)
+      std::cerr << "Power " << (on ? "on" : "off") << ": " << topic << " -> "
+                << ThrusterOutputs::Topic(channel) << '\n';
+  }
+
   ThrusterOutputs &outputs;
   blucy::ThrusterWatchdog watchdog;
   const double scale;
   const bool verbose;
+  const bool ignorePower;
+  std::array<bool, blucy::kThrusterChannels> powered{};  // guarded by mutex
   std::unique_ptr<struct mosquitto, decltype(&mosquitto_destroy)> client{nullptr, mosquitto_destroy};
   std::mutex mutex;
   std::condition_variable condition;

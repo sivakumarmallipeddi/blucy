@@ -265,6 +265,42 @@ int main()
              {"--socket", "s", "--help"}})
       Check(!blucy::ParseThrusterBridgeArgs(bad), "invalid arguments rejected");
     Check(blucy::ThrusterBridgeUsage("tb").find("--socket") != std::string::npos, "usage text");
+    options = blucy::ParseThrusterBridgeArgs({"--socket", "s"});
+    Check(options && !options->ignorePower, "power is followed by default");
+    options = blucy::ParseThrusterBridgeArgs({"--ignore-power", "--socket", "s"});
+    Check(options && options->ignorePower, "--ignore-power");
+    Check(!blucy::ParseThrusterBridgeArgs({"--socket", "s", "--ignore-power", "--ignore-power"}),
+          "--ignore-power only once");
+  }
+
+  // Thruster power status (topics.cfg: channel N -> ana_dig_io/DI0(N-1)).
+  {
+    const std::array<const char *, blucy::kThrusterChannels> expectedTopics{
+        "ana_dig_io/DI00", "ana_dig_io/DI01", "ana_dig_io/DI02",
+        "ana_dig_io/DI03", "ana_dig_io/DI04", "ana_dig_io/DI05"};
+    for (int channel = 1; channel <= blucy::kThrusterChannels; ++channel)
+    {
+      const auto topic = blucy::PowerStatusTopic(channel);
+      Check(topic == expectedTopics[static_cast<std::size_t>(channel - 1)], "power topic name");
+      Check(blucy::PowerStatusChannel(topic) == channel, "power topic round trip");
+    }
+    for (const std::string topic : {"ana_dig_io/DI06", "ana_dig_io/DI08", "ana_dig_io/DO00",
+                                    "ana_dig_io/DI0", "ana_dig_io/DI000", "ana_dig_io/DI10"})
+    {
+      bool threw = false;
+      try { blucy::PowerStatusChannel(topic); } catch (const std::invalid_argument &) { threw = true; }
+      Check(threw, "not a thruster power topic");
+    }
+    // Payloads as mqtt_ana_dig_io publishes them (seen in the simulation and in log009).
+    Check(blucy::ParsePowerStatus("1 1176585 1"), "power on");
+    Check(!blucy::ParsePowerStatus("0 26227 1"), "power off");
+    for (const std::string bad : {"", "1", "1 2", "2 5 1", "-1 5 1", "1 5 0", "1 5 1 0",
+                                  "1.0 5 1", "x 5 1", "1  5 1", " 1 5 1"})
+    {
+      bool threw = false;
+      try { blucy::ParsePowerStatus(bad); } catch (const std::invalid_argument &) { threw = true; }
+      Check(threw, "invalid power status rejected");
+    }
   }
   return 0;
 }

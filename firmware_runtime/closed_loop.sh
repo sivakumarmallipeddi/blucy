@@ -14,8 +14,16 @@ hmi="${3:-0}"
 case "$mode" in run|open-loop|heading-hold) ;; *) echo "Invalid mode: $mode" >&2; exit 2 ;; esac
 
 drivers=(mqtt_ana_dig_io mqtt_thrusters)
-controllers=(Clock ThrustMapping MeasureRouting_Ang MeasureRouting_HorPos MeasureRouting_HorVel
-  MeasureRouting_VerPos MeasureRouting_Alt NGC Filter_Alt Control_AngPos Control_AngVel Control_VerPos)
+# Every Roboworld program except the Logger, so each ground-station panel has a
+# program behind it. Controllers stay idle until a start command (2) arrives.
+controllers=(Clock ThrustMapping NGC
+  MeasureRouting_Ang MeasureRouting_Alt MeasureRouting_HorPos MeasureRouting_HorVel
+  MeasureRouting_VerPos MeasureRouting_VerVel
+  Filter_Ang Filter_Alt Filter_HorPos Filter_HorVel Filter_VerPos Filter_VerVel
+  Control_AngPos Control_AngVel Control_Alt Control_HorPos Control_HorVel
+  Control_VerPos Control_VerVel)
+control_loops=(angular/position angular/velocity vertical/position vertical/velocity
+  vertical/altitude horizontal/position horizontal/velocity)
 pids=()
 names=()
 mkdir -p /tmp/drivers /tmp/controllers
@@ -28,9 +36,30 @@ zero_forces() {
   for axis in fu fv fw tr; do publish "NGC/force/$axis/manual" "0 0 1 0" 2>/dev/null || true; done
 }
 controllers_off() {
-  for loop in angular/position angular/velocity vertical/position; do
+  for loop in "${control_loops[@]}"; do
     publish "controls/$loop/execution/command" "0 0 1" 2>/dev/null || true
   done
+}
+# Thruster power lines, as the ground station switches them (topics.cfg
+# thruster-*-power-command): DO00 HR, DO01 HL, DO02 VF, DO03 VR, DO04 BOW,
+# DO05 STERN. The thruster bridge runs a thruster only while the matching
+# status DI00..DI05 reports 1, so switch them on and wait for the status.
+power_thrusters_on() {
+  local now line i attempt missing
+  now="$(awk '$1 == "clock/timestamp" { v = $2 } END { print v + 0 }' "$logs/topics.log")"
+  line=$(wc -l < "$logs/topics.log")
+  for i in 0 1 2 3 4 5; do publish "ana_dig_io/DO0$i" "1 $now 1"; done
+  for attempt in {1..100}; do
+    missing=0
+    for i in 0 1 2 3 4 5; do
+      tail -n +"$((line + 1))" "$logs/topics.log" | grep -q "^ana_dig_io/DI0$i 1 .* 1$" || missing=1
+    done
+    [ "$missing" = 0 ] && { echo "Thrusters powered on (DI00-DI05 = 1)."; return 0; }
+    check_processes || return 1
+    sleep 0.1
+  done
+  echo "Thruster power status did not turn on within 10 s." >&2
+  return 1
 }
 cleanup() {
   controllers_off
@@ -126,6 +155,7 @@ for attempt in {1..600}; do
   sleep 0.1
 done
 echo "Sensor feedback reaches the firmware (heading and depth)."
+power_thrusters_on || exit 1
 touch /bridge/feedback
 
 # Latest valid value of a topic in the log.

@@ -256,13 +256,17 @@ What it does, in order:
 2. Creates `logs/closed_loop-<time>/`.
 3. Starts Gazebo headless (`launch_gazebo.sh -s -r --headless-rendering`) and,
    with `--gui`, a window (`launch_gazebo.sh -g`).
-4. Starts the firmware container: Clock, ThrustMapping, NGC, the five
-   measure routers, Filter_Alt, Control_AngPos, Control_AngVel,
-   Control_VerPos, `mqtt_thrusters`, `mqtt_ana_dig_io` and a broker. The
-   simulated sensor drivers are **not** started; the bridges replace them.
-   All manual forces are set to 0.
+4. Starts the firmware container: Clock, ThrustMapping, NGC, all six measure
+   routers, all six filters, all seven controllers (idle until started),
+   `mqtt_thrusters`, `mqtt_ana_dig_io` and a broker. Every Roboworld program
+   runs except the Logger (since 2026-11-25; before, only heading, yaw-rate
+   and depth control, five routers and Filter_Alt). The simulated sensor
+   drivers are **not** started; the bridges replace them. All manual forces
+   are set to 0.
 5. Starts `sensor_bridge` with all six sensors and `--clock firmware`, and the
-   thruster bridge.
+   thruster bridge. Once sensor feedback arrives, switches the six thruster
+   power lines on (`ana_dig_io/DO00`–`DO05`) and waits for their status
+   ([7.4](#74-thruster-bridge)).
 6. Watches every process; if any exits, everything stops.
 7. On exit or Ctrl+C: all controllers off and forces 0 (inside the
    container), thruster bridge stops first (publishes 0 rpm), then the other
@@ -682,6 +686,16 @@ for `--timeout` seconds (default 0.5, minimum 0.3) is zeroed; a rejected
 payload holds the last command (like the real driver); disconnect zeros all
 and exits; SIGINT/SIGTERM publish 0 rpm four times before shutting down.
 `EnableCommandN` is not bridged.
+
+**Power** (2026-11-25). A thruster runs only while its power status reports 1:
+channel N follows `ana_dig_io/DI0(N−1)` (HR DI00, HL DI01, VF DI02, VR DI03,
+BOW DI04, STERN DI05; `topics.cfg` `thruster-*-power-status`), which the
+simulated `mqtt_ana_dig_io` sets when the ground station switches
+`ana_dig_io/DO00`–`DO05`. Every thruster starts unpowered. Without power the
+bridge sends 0 rpm but remembers the last command, which applies again as
+soon as power returns. Invalid status payloads are ignored (previous state
+kept). `--ignore-power` restores the old behaviour. `closed_loop.sh` switches
+all six on and waits for the six statuses before any check or run.
 
 ### 7.5 Firmware side
 

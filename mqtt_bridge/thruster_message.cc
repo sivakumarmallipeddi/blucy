@@ -51,44 +51,50 @@ const std::array<ThrusterChannelMapping, kThrusterChannels> kThrusterChannelTabl
 namespace
 {
 constexpr char kVelocityReferencePrefix[] = "thrusters/VelocityReference";
+constexpr char kPowerStatusPrefix[] = "ana_dig_io/DI0";
+constexpr char kVelocityReferenceName[] = "Velocity reference";
+constexpr char kPowerStatusName[] = "Thruster power status";
 
-std::string_view NextField(std::string_view &rest, bool last)
+// Takes the next space-separated field off `rest`. `last` says whether it must be the
+// final field. `what` names the payload in error messages.
+std::string_view NextField(std::string_view &rest, bool last, const char *what)
 {
   const auto end = rest.find(' ');
   if (last != (end == std::string_view::npos))
-    throw std::invalid_argument(last ? "Velocity reference has trailing data"
-                                     : "Velocity reference has too few fields");
+    throw std::invalid_argument(std::string(what) +
+                                (last ? " has trailing data" : " has too few fields"));
   const auto field = rest.substr(0, end);
   if (field.empty())
-    throw std::invalid_argument("Velocity reference has an empty field");
+    throw std::invalid_argument(std::string(what) + " has an empty field");
   rest = last ? std::string_view() : rest.substr(end + 1);
   return field;
 }
 
 template <typename T>
-T ParseNumber(std::string_view field, const char *name)
+T ParseNumber(std::string_view field, const char *what, const char *name)
 {
   T result{};
   const auto [end, error] = std::from_chars(field.data(), field.data() + field.size(), result);
   if (error != std::errc() || end != field.data() + field.size())
-    throw std::invalid_argument(std::string("Invalid velocity reference ") + name);
+    throw std::invalid_argument(std::string("Invalid ") + what + ' ' + name);
   return result;
 }
 }
 
 VelocityReference ParseVelocityReference(const std::string &payload)
 {
+  const char *what = kVelocityReferenceName;
   std::string_view rest(payload);
-  const auto valueField = NextField(rest, false);
-  const auto timestampField = NextField(rest, false);
-  const auto validField = NextField(rest, false);
-  const auto stdField = NextField(rest, true);
+  const auto valueField = NextField(rest, false, what);
+  const auto timestampField = NextField(rest, false, what);
+  const auto validField = NextField(rest, false, what);
+  const auto stdField = NextField(rest, true, what);
 
   VelocityReference reference{};
-  reference.value = ParseNumber<double>(valueField, "value");
-  reference.timestamp = ParseNumber<std::uint64_t>(timestampField, "timestamp");
-  const int valid = ParseNumber<int>(validField, "valid flag");
-  reference.std = ParseNumber<double>(stdField, "std");
+  reference.value = ParseNumber<double>(valueField, what, "value");
+  reference.timestamp = ParseNumber<std::uint64_t>(timestampField, what, "timestamp");
+  const int valid = ParseNumber<int>(validField, what, "valid flag");
+  reference.std = ParseNumber<double>(stdField, what, "std");
   if (!std::isfinite(reference.value) || !std::isfinite(reference.std))
     throw std::invalid_argument("Velocity reference must be finite");
   if (valid != 1)
@@ -113,6 +119,42 @@ std::string VelocityReferenceTopic(int channel)
   if (channel < 1 || channel > kThrusterChannels)
     throw std::invalid_argument("Invalid thruster channel");
   return kVelocityReferencePrefix + std::to_string(channel);
+}
+
+std::string PowerStatusTopic(int channel)
+{
+  if (channel < 1 || channel > kThrusterChannels)
+    throw std::invalid_argument("Invalid thruster channel");
+  return kPowerStatusPrefix + std::to_string(channel - 1);
+}
+
+int PowerStatusChannel(const std::string &topic)
+{
+  const std::string_view view(topic);
+  const std::string_view prefix(kPowerStatusPrefix);
+  if (view.size() != prefix.size() + 1 || view.substr(0, prefix.size()) != prefix)
+    throw std::invalid_argument("Not a thruster power status topic: " + topic);
+  const char digit = view.back();
+  if (digit < '0' || digit > '0' + kThrusterChannels - 1)
+    throw std::invalid_argument("Not a thruster power status topic: " + topic);
+  return digit - '0' + 1;
+}
+
+bool ParsePowerStatus(const std::string &payload)
+{
+  const char *what = kPowerStatusName;
+  std::string_view rest(payload);
+  const auto valueField = NextField(rest, false, what);
+  const auto timestampField = NextField(rest, false, what);
+  const auto validField = NextField(rest, true, what);
+  const int value = ParseNumber<int>(valueField, what, "value");
+  ParseNumber<std::uint64_t>(timestampField, what, "timestamp");
+  const int valid = ParseNumber<int>(validField, what, "valid flag");
+  if (valid != 1)
+    throw std::invalid_argument("Thruster power status is not marked valid");
+  if (value != 0 && value != 1)
+    throw std::invalid_argument("Thruster power status must be 0 or 1");
+  return value == 1;
 }
 
 std::string GazeboRpmTopic(int gazeboThruster)
@@ -170,6 +212,11 @@ std::optional<ThrusterBridgeOptions> ParseThrusterBridgeArgs(const std::vector<s
       options.verbose = true;
       continue;
     }
+    if (option == "--ignore-power" && !options.ignorePower)
+    {
+      options.ignorePower = true;
+      continue;
+    }
     if (i + 1 >= args.size())
       return std::nullopt;
     const auto &value = args[++i];
@@ -194,9 +241,12 @@ std::string ThrusterBridgeUsage(const std::string &program)
   usage << "Usage: " << program << " --socket <local-test-broker-socket>"
         << " [--timeout <seconds, >= " << kMinWatchdogTimeoutSeconds << ", default "
         << kDefaultWatchdogTimeoutSeconds << ">]"
-        << " [--scale <rpm per velocity reference unit, default 1>] [--verbose]\n"
+        << " [--scale <rpm per velocity reference unit, default 1>] [--verbose]"
+        << " [--ignore-power]\n"
         << "Bridges firmware thrusters/VelocityReference1..6 (motor rpm) to "
-        << "/blucy/thrusterN/rpm. --verbose prints each changed command on stdout.\n";
+        << "/blucy/thrusterN/rpm. --verbose prints each changed command on stdout.\n"
+        << "A thruster runs only while its power status (ana_dig_io/DI00..DI05) is 1;\n"
+        << "every thruster starts unpowered. --ignore-power runs them regardless.\n";
   return usage.str();
 }
 
