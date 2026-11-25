@@ -425,7 +425,7 @@ Plugin parameters are edited in the URDF; no rebuild is needed.
 | `/blucy/sensors/microstrain/imu` | MicroStrain mount IMU, 10 Hz |
 | `/blucy/sensors/depth` | `Double`, metres below `z = 10` at the miniSVS mount, clamped to 0 above, 10 Hz |
 | `/blucy/sensors/altimeter` | `LaserScan`, 11 × 11 rays over ±10° around straight down, 0.7–100 m, 1 mm, 10 Hz ([PA200](#altimeter-tritech-pa200)) |
-| `/blucy/sensors/dvl` | `Param`: `valid`, and when valid velocity and four beam ranges |
+| `/blucy/sensors/dvl` | `Param`: `valid`, and when valid velocity and four beam ranges; beams 25°, 0.3–200 m, 2 Hz ([DVL500](#dvl-nortek-dvl500)) |
 | `/blucy/thruster1/rpm`…`6/rpm` | `Double` motor rpm commands |
 | `/world/underwater_world/stats` | Simulation time, real-time factor, paused |
 
@@ -485,12 +485,35 @@ start pose; the FOG IMU uses the world reference explicitly, so it reports
 world-relative attitude (verified with a controlled rig). The IMUs are ideal:
 no noise, bias, filtering or device estimator.
 
-**DVL approximation.** Fortress has no DVL sensor. `DvlSystem` uses a 2 × 2
-GPU lidar as four beams tilted 25° (2 Hz, 0.3–100 m, provisional) and the
-true link velocity at the mount. All four returns are needed for
-`valid = true`; it assumes the detected geometry is stationary and does not
-model acoustics, water track or noise. Fortress reports `nan` angle steps for
-a one-ray scan; consumers must not assume they are finite.
+#### DVL (Nortek DVL500)
+
+Checked against the vehicle documentation on 2026-11-25 (U-NavCom sheet,
+Nortek DVL500 300 m: 500 kHz, bottom track 0.3–200 m, RS232/RS422, NMEA0183
+and Nortek proprietary output, mounted in one frame with the FOG, head
+protruding below the frame's base plate).
+
+Fortress has no DVL sensor. `DvlSystem` uses a 2 × 2 GPU lidar as four beams
+and the true link velocity at the mount (no acoustics, water track or noise;
+detected geometry assumed stationary). All four returns are needed for
+`valid = true`.
+
+| Item | DVL500 | Model |
+| --- | --- | --- |
+| Beams | 4, 25° from vertical, X pattern | 4 at 25.00°, azimuths 45°, 135°, 225°, 315° ✔ |
+| Bottom track range | 0.3–200 m | 0.3–200 m (max was 100 m) |
+| Pointing | head down | beams start at the DVL's lower face and pass through the hull's opening (≥ 25 cm wide) without touching the hull ✔ |
+| Position | in the FOG frame | x −0.509, y −0.006, z −0.298 m; 0.31 m behind and 0.17 m below the FOG mount |
+| Head height | protrudes below the frame | DVL face 1.8 cm **above** the hull's lowest plate — to be confirmed |
+| Rate | not in the sheet | 2 Hz (placeholder) |
+| Mass | not in the sheet | 4.88 kg (probably including the frame) |
+
+Open questions: the direction of the DVL's own X axis in the vehicle and the
+output frame it is configured for (the bridge's sway = −Y is a simulation
+assumption); which driver publishes `sensors/DVL/*` on the vehicle (none was
+found in the firmware); the configured ping rate; whether 3-beam solutions
+are used; and the DVL altitude output (`sensors/DVL/altitude` exists in the
+firmware router but is not bridged). Fortress reports `nan` angle steps for a
+one-ray scan; consumers must not assume they are finite.
 
 ### 7.2 Sensor bridge
 
