@@ -151,7 +151,7 @@ properly.
 | Topic | Values seen | Firmware reaction in the simulation |
 | --- | --- | --- |
 | `HMI/timeStamp`, `ground/HMI/timeStamp` | clock value, about 4 Hz | none (no subscriber) |
-| `controls/<loop>/execution/command` for angular position and velocity, vertical position, altitude and velocity, horizontal position and velocity | `2` start, `0` stop; at start-up `0` to altitude and vertical position | heading and depth controllers started and stopped (status `3` running); the others were not run by `closed_loop.sh` at the time (all are since 2026-11-25) |
+| `controls/<loop>/execution/command` for angular position and velocity, vertical position, altitude and velocity, horizontal position and velocity | `2` start, `0` stop; at start-up `0` to altitude and vertical position | heading and depth controllers started and stopped (status `3` running); the others were not run by `closed_loop.sh` at the time (they run with `--all-firmware` since 2026-11-25) |
 | `NGC/force/fu`, `fv`, `fw`, `tr` `/manual` | −28 … 23 (%) | copied to `NGC/force/*/reference`; thrusters moved |
 | `NGC/velocity/body/u`, `v`, `w`, `r` `/manual` | m/s and rad/s steps | (velocity controllers not running) |
 | `NGC/pose/x`, `y`, `z`, `a` `/manual` | 0, and `z` 5.0 | `NGC/pose/z/reference` 5.0: depth target |

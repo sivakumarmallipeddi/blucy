@@ -256,13 +256,14 @@ What it does, in order:
 2. Creates `logs/closed_loop-<time>/`.
 3. Starts Gazebo headless (`launch_gazebo.sh -s -r --headless-rendering`) and,
    with `--gui`, a window (`launch_gazebo.sh -g`).
-4. Starts the firmware container: Clock, ThrustMapping, NGC, all six measure
-   routers, all six filters, all seven controllers (idle until started),
-   `mqtt_thrusters`, `mqtt_ana_dig_io` and a broker. Every Roboworld program
-   runs except the Logger (since 2026-11-25; before, only heading, yaw-rate
-   and depth control, five routers and Filter_Alt). The simulated sensor
-   drivers are **not** started; the bridges replace them. All manual forces
-   are set to 0.
+4. Starts the firmware container: Clock, ThrustMapping, NGC, five measure
+   routers, Filter_Alt, Control_AngPos, Control_AngVel, Control_VerPos,
+   `mqtt_thrusters`, `mqtt_ana_dig_io` and a broker (the core set).
+   `--all-firmware` starts every Roboworld program except the Logger instead
+   (all six routers, six filters and seven controllers, idle until started),
+   for example so each ground-station panel has a program behind it. It costs
+   Gazebo speed (see 6.4). The simulated sensor drivers are **not** started;
+   the bridges replace them. All manual forces are set to 0.
 5. Starts `sensor_bridge` with all six sensors and `--clock firmware`, and the
    thruster bridge. Once sensor feedback arrives, switches the six thruster
    power lines on (`ana_dig_io/DO00`–`DO05`) and waits for their status
@@ -424,6 +425,20 @@ error +0.494 rad, overshoot 0.298 rad, did not settle within 0.05 rad; last
 is closed and holds the heading on average, with a bounded oscillation of
 about ±0.15 rad (±8°), as expected for near bang-bang gains. Tuning was set
 aside by the user.
+
+Results 2026-11-25, after the thruster bridge started following thruster
+power (both checks first switch the six power lines on):
+
+| Run | Open-loop check | Heading hold: overshoot, last-10-s spread | Sensor-holding messages |
+| --- | --- | --- | --- |
+| core set (default) | passed (yaw +0.28 rad, heave +0.52 m) | 0.297 rad, 0.156 rad (as on 11-24) | 5 / 1 |
+| `--all-firmware` | passed (yaw +0.50 rad, heave +0.52 m) | 0.542 rad, 0.230 rad | 8 / 12 |
+
+With every program running, Gazebo dips below 0.95× more often, the bridge
+holds sensor samples, and the near bang-bang heading loop swings wider. Single
+runs each. Earlier failures the same day ("No heading or depth after 60 s")
+came from a ground-station process left running (62 % CPU) and the VS Code
+C/C++ indexer (40 %); close both before checks.
 
 ### 6.5 Thruster direction test
 

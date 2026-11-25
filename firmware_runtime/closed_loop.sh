@@ -4,18 +4,20 @@
 # broker that the host bridges reach through /bridge/mqtt.sock. The simulated
 # sensor drivers are NOT started: Gazebo bridges replace them.
 #
-# Usage: closed_loop.sh <duration-seconds> <mode: run|open-loop|heading-hold> [hmi 0|1]
+# Usage: closed_loop.sh <duration-seconds> <mode: run|open-loop|heading-hold> [hmi 0|1] [programs core|all]
 set -eu
 # Logs are written as root without CAP_CHOWN; keep them deletable by the host user.
 umask 000
 duration="${1:?duration}"
 mode="${2:?mode}"
 hmi="${3:-0}"
+programs="${4:-core}"
 case "$mode" in run|open-loop|heading-hold) ;; *) echo "Invalid mode: $mode" >&2; exit 2 ;; esac
+case "$programs" in all|core) ;; *) echo "Invalid program set: $programs" >&2; exit 2 ;; esac
 
 drivers=(mqtt_ana_dig_io mqtt_thrusters)
-# Every Roboworld program except the Logger, so each ground-station panel has a
-# program behind it. Controllers stay idle until a start command (2) arrives.
+# "all": every Roboworld program except the Logger, so each ground-station panel
+# has a program behind it. Controllers stay idle until a start command (2) arrives.
 controllers=(Clock ThrustMapping NGC
   MeasureRouting_Ang MeasureRouting_Alt MeasureRouting_HorPos MeasureRouting_HorVel
   MeasureRouting_VerPos MeasureRouting_VerVel
@@ -24,6 +26,12 @@ controllers=(Clock ThrustMapping NGC
   Control_VerPos Control_VerVel)
 control_loops=(angular/position angular/velocity vertical/position vertical/velocity
   vertical/altitude horizontal/position horizontal/velocity)
+if [ "$programs" = core ]; then
+  # Default ("core"): enough for the heading and depth checks, and lighter on
+  # Gazebo's speed than "all".
+  controllers=(Clock ThrustMapping MeasureRouting_Ang MeasureRouting_HorPos MeasureRouting_HorVel
+    MeasureRouting_VerPos MeasureRouting_Alt NGC Filter_Alt Control_AngPos Control_AngVel Control_VerPos)
+fi
 pids=()
 names=()
 mkdir -p /tmp/drivers /tmp/controllers

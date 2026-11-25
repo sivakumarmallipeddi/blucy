@@ -10,7 +10,7 @@ set -eu
 
 usage() {
   cat >&2 <<'EOF'
-Usage: bash firmware_runtime/run_closed_loop.sh --realtime [--gui] [--hmi] [--open-loop-check|--heading-hold-check] [--duration SECONDS] [--use-running-gazebo]
+Usage: bash firmware_runtime/run_closed_loop.sh --realtime [--gui] [--hmi] [--open-loop-check|--heading-hold-check] [--duration SECONDS] [--use-running-gazebo] [--all-firmware]
   --open-loop-check     apply a manual yaw force, then a manual dive force, and check
                         that heading and depth change the way the firmware intends
   --heading-hold-check  first closed loop: turn on the firmware heading controller with a
@@ -23,11 +23,16 @@ Usage: bash firmware_runtime/run_closed_loop.sh --realtime [--gui] [--hmi] [--op
                         free: the system Mosquitto service must not use it
   --duration SECONDS    how long to run without a check (default 300; 0 = until Ctrl+C)
   --use-running-gazebo  use a Gazebo you already started headless with -r
+  --all-firmware        start every Roboworld program except the Logger (all routers, filters
+                        and controllers, e.g. for the ground station) instead of the core set
+                        (Clock, ThrustMapping, NGC, five routers, Filter_Alt, heading, yaw-rate
+                        and depth control). Costs Gazebo speed: in the heading-hold check the
+                        spread grew from 0.16 to 0.23 rad (2026-11-25)
 Logs: logs/closed_loop-<time>/ (firmware, bridges and every MQTT message).
 EOF
   exit 2
 }
-realtime=0; mode=run; duration=300; own_gazebo=1; gui=0; hmi=0
+realtime=0; mode=run; duration=300; own_gazebo=1; gui=0; hmi=0; programs=core
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --realtime) realtime=1 ;;
@@ -36,6 +41,7 @@ while [ "$#" -gt 0 ]; do
     --use-running-gazebo) own_gazebo=0 ;;
     --gui) gui=1 ;;
     --hmi) hmi=1 ;;
+    --all-firmware) programs=all ;;
     --duration) [ "$#" -ge 2 ] || usage; duration="$2"; shift ;;
     *) usage ;;
   esac
@@ -136,7 +142,7 @@ docker run --rm --cidfile "$run/container-id" "${network_options[@]}" --read-onl
   --mount "type=bind,src=$root/firmware_runtime/closed_loop.sh,dst=/closed_loop.sh,readonly" \
   --mount "type=bind,src=$run,dst=/bridge" \
   --entrypoint /usr/bin/timeout blucy-firmware-baseline \
-  --kill-after=3s "${container_seconds}s" bash /closed_loop.sh "$duration" "$mode" "$hmi" &
+  --kill-after=3s "${container_seconds}s" bash /closed_loop.sh "$duration" "$mode" "$hmi" "$programs" &
 docker_pid=$!
 for attempt in $(seq 1 300); do
   if [ -f "$run/ready" ] && [ -S "$run/mqtt.sock" ]; then break; fi
