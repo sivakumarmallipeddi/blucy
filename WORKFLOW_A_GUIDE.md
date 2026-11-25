@@ -200,6 +200,30 @@ TCP port **1883** (fixed in `controller/DataHandler.py`) at `broker-ip` from
    `broker-ip` and `ground-machine-ip` set to `127.0.0.1`. Change `broker-ip`
    back to the vehicle address (`192.168.29.111`) for real use.
 
+### 4.7 Ground station
+
+`sushidrop.jar` is the Java command program (2021; compiled only, no source):
+sensor routing, controller start/stop and gains, filter parameters, path
+following, thruster enables, device power, heartbeat `HMI/timeStamp`. The
+local copy is in `ground_station/` (ignored by Git, 46 MB; from
+"Firmware comando di controllo Desktop"). Its `topics.cfg` matches the
+firmware's except for the broker addresses, which the copy sets to
+`127.0.0.1`; the vehicle values are kept in `ground_station/topics.cfg.original`.
+
+```bash
+firmware_runtime/run_closed_loop.sh --hmi   # first terminal
+./run_ground_station.sh                    # second terminal
+```
+
+The script refuses to start unless every broker address is `127.0.0.1`.
+The bundled 3D library (JOGL) has Windows DLLs only. On Linux the program uses
+JOGL 2.0-rc11 Linux libraries from Maven Central
+(`ground_station/jogl-linux-2.0-rc11/`). They are the closest published
+version: the same functions as the bundled DLLs except 44 rarely used OpenGL
+calls. On Windows, Java 8 x64 with the bundled DLLs also works
+(`java -jar sushidrop.jar` from `hmi/robots/sushidrop`). The joypad program
+(`pilot_devices/Joypad`) is a Windows debug build without source.
+
 ---
 
 ## 5. Running the simulation
