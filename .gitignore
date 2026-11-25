@@ -12,3 +12,5 @@ __pycache__/
 /logs/
 # HMI Python environment
 /.venv-hmi/
+# Ground-station program (vendor binaries, 45 MB; kept local only)
+/ground_station/
