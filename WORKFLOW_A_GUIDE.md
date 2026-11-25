@@ -507,12 +507,28 @@ detected geometry assumed stationary). All four returns are needed for
 | Rate | not in the sheet | 2 Hz (placeholder) |
 | Mass | not in the sheet | 4.88 kg (probably including the frame) |
 
-Open questions: the direction of the DVL's own X axis in the vehicle and the
-output frame it is configured for (the bridge's sway = −Y is a simulation
-assumption); which driver publishes `sensors/DVL/*` on the vehicle (none was
-found in the firmware); the configured ping rate; whether 3-beam solutions
-are used; and the DVL altitude output (`sensors/DVL/altitude` exists in the
-firmware router but is not bridged). Fortress reports `nan` angle steps for a
+A vehicle log (2025-02-21 10:24:44) shows how the real DVL is wired: it
+feeds the iXblue INS directly, and the INS echoes the inputs it receives as
+`ib_ins/input/dvlGroundSpeed1/*` (bottom track: `xv1`, `xv2`, `xv3` in m/s,
+`dvl_altitude_m`) and `ib_ins/input/dvlWaterSpeed1/*` (water track). No
+`sensors/DVL/*` message appears in that log or in the log behind the topic
+catalog, so on the vehicle nothing publishes them. The `ib_ins/input/*` and
+`ib_ins/navigation/surge_speed`/`sway_speed` topics are not in the firmware
+router's configuration. In the one sample, DVL `xv1` 0.043 / `xv2` −0.015 m/s
+and the INS surge 0.046 / sway −0.026 m/s have the same signs, which fits a
+DVL X axis pointing forward (one small sample, not proof). Other facts from
+the log: the DVL uses a fixed 1500 m/s sound speed while the INS also gets
+1509.06 m/s from the miniSVS; it sends standard deviations of 0 (no quality
+figure); its sample was 0.43 s older than the depth sample; and its altitude
+(22.07 m) was 3.2 m less than the PA200's (25.31 m) at the same moment.
+
+Open questions: the iXblue axis convention for `xv1..xv3` (iXblue's usual
+vessel frame is X forward, Y port, Z up, not checked on this INS); which
+firmware topic the controller actually takes surge/sway from on the vehicle,
+and so what the simulation should publish (the bridge's `sensors/DVL/*` is
+an assumption); the ping rate (needs several consecutive
+`dvlGroundSpeed1/validityTime_100us` values); whether 3-beam solutions are
+used; and why the DVL and PA200 altitudes differ by 3 m. Fortress reports `nan` angle steps for a
 one-ray scan; consumers must not assume they are finite.
 
 ### 7.2 Sensor bridge
