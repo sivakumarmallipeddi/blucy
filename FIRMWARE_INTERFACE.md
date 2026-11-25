@@ -133,6 +133,34 @@ subscribes to them:
 | `NGC/pose/*/manual`, `NGC/force/*/manual`, references | ground station (to be recorded panel by panel) | `NGC` | ground station, or `closed_loop.sh` |
 | `HMI/timeStamp`, `ground/HMI/timeStamp` (heartbeat: firmware clock value only, about 4 Hz) | ground station | no firmware program | ground station |
 
+### Ground-station commands (recorded 2026-11-25)
+
+Everything `sushidrop.jar` published while every reachable control was
+clicked, with the simulation running (recording kept locally in
+`logs/ground_station/`). Payload `value timestamp 1`, stamped with the
+firmware clock.
+
+| Topic | Values seen | Firmware reaction in the simulation |
+| --- | --- | --- |
+| `HMI/timeStamp`, `ground/HMI/timeStamp` | clock value, about 4 Hz | none (no subscriber) |
+| `controls/<loop>/execution/command` for angular position and velocity, vertical position, altitude and velocity, horizontal position and velocity | `2` start, `0` stop; at start-up `0` to altitude and vertical position | heading and depth controllers started and stopped (status `3` running); the others are not run by `closed_loop.sh` |
+| `NGC/force/fu`, `fv`, `fw`, `tr` `/manual` | −28 … 23 (%) | copied to `NGC/force/*/reference`; thrusters moved |
+| `NGC/velocity/body/u`, `v`, `w`, `r` `/manual` | m/s and rad/s steps | (velocity controllers not running) |
+| `NGC/pose/x`, `y`, `z`, `a` `/manual` | 0, and `z` 5.0 | `NGC/pose/z/reference` 5.0: depth target |
+| `sensors/measures/<quantity>/measure` for altitude, angular, horizontal position and velocity | 0 raw, 1 filtered | — |
+| `ana_dig_io/DO00`–`DO14`, `DO24`–`DO26`, `DO30` | 1 (DO13 toggled 0/1) | each answered on the matching `DIxx` |
+
+**Not sent by the ground station** (no control for it was found):
+- `sensors/measures/<quantity>/sensor`: the ground station picks raw or
+  filtered but **not the sensor**. Nothing can switch horizontal velocity to
+  the DVL (see 4.2).
+- Controller gains (`controls/.../K*/reference`): gains are shown, not set.
+- `thrusters/EnableCommand1`–`6`. The real thrusters reported enabled (1) in
+  `log009`; in the simulation `EnableStatus` stays 0, and the thruster bridge
+  ignores it.
+- `NGC/pose/psi/manual` (heading target): heading was changed through the
+  rate (`r`) and torque (`tr`) manual values.
+
 The channel-to-thruster table and signs are in
 [WORKFLOW_A_GUIDE.md §7.4](WORKFLOW_A_GUIDE.md#74-thruster-bridge).
 
@@ -189,6 +217,9 @@ by switching the bridge's `--dvl` off.
 **Problem.** The horizontal-velocity and horizontal-position routers start on
 GPS-AHRS, which is invalid underwater (all zeros, valid 0 in `log009`).
 Nothing on the vehicle switches them.
+
+The ground station cannot do it either: it sends only the raw/filtered
+choice (`.../measure`), never `.../sensor` (recorded 2026-11-25).
 
 **Fix.** Either change the defaults in source (`sensor.value = SENSOR_DVL` in
 `main_measure_routing_hor_vel.cpp`), or have a start-up script, the HMI or a
