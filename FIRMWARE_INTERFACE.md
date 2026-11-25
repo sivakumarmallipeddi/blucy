@@ -169,10 +169,12 @@ into forward/starboard. Confirm the angle with the INS's DVL alignment
 setting first ([guide, DVL section](WORKFLOW_A_GUIDE.md#dvl-nortek-dvl500)).
 
 **Two ways to build it:**
-- Read the DF21 frames directly (a field list is in
-  `rob/Demoni/Marco/connecto-main/formats/df21.json`). This only works if
-  the DVL's serial output can also reach the computer, because today it goes
-  to the INS.
+- Read the DF21 frames directly from `/dev/ttyS5` at 115200 baud (a field
+  list is in `rob/Demoni/Marco/connecto-main/formats/df21.json`). Two
+  existing programs already open that port and only relay the data:
+  `connecto`/`sock2mqtt` (`dvl.sh`) and the older `rob/bin/old/Sender_DVL.cpp`,
+  which is a copy of the miniCT sender that broadcasts lines to UDP 50005.
+  So the DVL's serial line does reach the computer.
 - Use the DVL data the INS already passes on (`ib_ins/input/dvlGroundSpeed1/*`
   comes out of `mqtt_ib_ins`). This needs only software, but the samples
   arrive irregularly (bursts at 10 Hz with 0.8 s gaps in `log009`).
