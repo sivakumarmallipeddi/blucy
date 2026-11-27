@@ -10,7 +10,11 @@
 #   - CPU use per program group (Gazebo, firmware, HMI, ground station, ...).
 #
 # Usage: bash firmware_runtime/benchmark_load.sh [--seconds N] [CONFIG...]
-#   CONFIG is any of: headless hmi gs hmi+gs gui+hmi+gs   (default: all five)
+#   CONFIG is any of: headless hmi gs hmi+gs gui+hmi+gs   (default: these five)
+#   Diagnostic variants of 'hmi' (one change each):
+#     hmi-offscreen    HMI runs without a window (Qt offscreen): drawing vs data handling
+#     hmi-cpusensors   Gazebo's lidar sensors render on the CPU instead of the GPU
+#     hmi-pinned       Gazebo on CPUs 2-5, HMI on CPUs 6-11 (firmware stays on CPU 0)
 # Results: logs/benchmark-<date>/summary.txt
 set -eu
 
@@ -21,7 +25,7 @@ configs=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --seconds) measure="$2"; shift ;;
-    headless|hmi|gs|hmi+gs|gui+hmi+gs) configs+=("$1") ;;
+    headless|hmi|gs|hmi+gs|gui+hmi+gs|hmi-offscreen|hmi-cpusensors|hmi-pinned) configs+=("$1") ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
@@ -84,7 +88,8 @@ for config in "${configs[@]}"; do
   # The launcher is stopped with TERM below (background jobs ignore INT).
   options=(--realtime --hmi --duration 0)
   [[ "$config" == gui* ]] && options+=(--gui)
-  bash "$root/firmware_runtime/run_closed_loop.sh" "${options[@]}" > "$out/$config.launcher.log" 2>&1 &
+  gpu=1; [ "$config" = hmi-cpusensors ] && gpu=0
+  BLUCY_WSL_GPU=$gpu bash "$root/firmware_runtime/run_closed_loop.sh" "${options[@]}" > "$out/$config.launcher.log" 2>&1 &
   launcher=$!
   for _ in $(seq 1 240); do
     grep -q '^Bridges running' "$out/$config.launcher.log" 2>/dev/null && break
@@ -99,8 +104,16 @@ for config in "${configs[@]}"; do
   run="$(sed -n 's/^Logs: //p' "$out/$config.launcher.log" | head -n 1)"
 
   windows=()
+  hmi_prefix=()
+  if [ "$config" = hmi-pinned ]; then
+    # All Gazebo threads onto CPUs 2-5; the HMI starts on CPUs 6-11.
+    for pid in $(pgrep -f 'ign gazebo -s'); do taskset -a -p -c 2-5 "$pid" > /dev/null; done
+    hmi_prefix=(taskset -c 6-11)
+  fi
+  hmi_env=()
+  [ "$config" = hmi-offscreen ] && hmi_env=(QT_QPA_PLATFORM=offscreen)
   if [[ "$config" == *hmi* ]]; then
-    setsid bash "$root/run_hmi.sh" > "$out/$config.hmi.log" 2>&1 < /dev/null &
+    setsid env "${hmi_env[@]}" "${hmi_prefix[@]}" bash "$root/run_hmi.sh" > "$out/$config.hmi.log" 2>&1 < /dev/null &
     windows+=("$!")
   fi
   if [[ "$config" == *gs* ]]; then
