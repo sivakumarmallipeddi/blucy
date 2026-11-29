@@ -70,10 +70,13 @@
       </link>
     </model>
 
-    <include> 
-      <pose>-5 0 0 0 0 0</pose> 
-      <uri>https://fuel.gazebosim.org/1.0/mabelzhang/models/Turquoise%20turbidity%20generator</uri> 
+    <!-- Turbidity particles: visual only, costs rendering time and needs the
+         internet (Fuel) at start-up. Disabled for performance (2026-11-29).
+    <include>
+      <pose>-5 0 0 0 0 0</pose>
+      <uri>https://fuel.gazebosim.org/1.0/mabelzhang/models/Turquoise%20turbidity%20generator</uri>
     </include>
+    -->
 
     <!-- Blucy AUV Model with integrated physics plugins -->
     <include>

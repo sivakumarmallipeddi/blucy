@@ -10,7 +10,7 @@
 #   - CPU use per program group (Gazebo, firmware, HMI, ground station, ...).
 #
 # Usage: bash firmware_runtime/benchmark_load.sh [--seconds N] [CONFIG...]
-#   CONFIG is any of: headless hmi gs hmi+gs gui+hmi+gs   (default: these five)
+#   CONFIG is any of: headless hmi gs hmi+gs gui+gs gui+hmi+gs   (default: five, no gui+gs)
 #   Diagnostic variants of 'hmi' (one change each):
 #     hmi-offscreen    HMI runs without a window (Qt offscreen): drawing vs data handling
 #     hmi-cpusensors   Gazebo's lidar sensors render on the CPU instead of the GPU
@@ -25,7 +25,7 @@ configs=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --seconds) measure="$2"; shift ;;
-    headless|hmi|gs|hmi+gs|gui+hmi+gs|hmi-offscreen|hmi-cpusensors|hmi-pinned) configs+=("$1") ;;
+    headless|hmi|gs|hmi+gs|gui+gs|gui+hmi+gs|hmi-offscreen|hmi-cpusensors|hmi-pinned) configs+=("$1") ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
@@ -131,6 +131,12 @@ for config in "${configs[@]}"; do
   cpu_snapshot > "$out/$config.cpu1"
   err1="$(wc -l < "$run/sensors.err")"; sent1="$(wc -l < "$run/sensors.out")"
   wait "$stats" 2>/dev/null || true
+  # Every window this configuration asked for must still be open, or the
+  # numbers describe a lighter setup than the name says.
+  missing=""
+  [[ "$config" == gui* ]] && ! pgrep -f 'ign gazebo -g' > /dev/null && missing+=" gazebo-window"
+  [[ "$config" == *gs* ]] && ! pgrep -f 'sushidrop.jar' > /dev/null && missing+=" ground-station"
+  [[ "$config" == *hmi* ]] && ! pgrep -f 'main.py' > /dev/null && missing+=" hmi"
 
   for pid in "${windows[@]}"; do kill -TERM -- -"$pid" 2>/dev/null || true; done
   kill -TERM "$launcher" 2>/dev/null || true
@@ -146,7 +152,7 @@ for config in "${configs[@]}"; do
     {used[$1] += $2 - ($3 in before ? before[$3] : 0)}
     END {for (g in used) if (used[g] / hz / secs >= 0.02) printf "%s %.2f  ", g, used[g] / hz / secs}' \
     "$out/$config.cpu0" "$out/$config.cpu1")"
-  printf '%-12s %6s %6s %7s %6s %6s | %s\n' "$config" "$mean" "$min" "$slow" "$held" "$sent" "$cpu" | tee -a "$summary"
+  printf '%-12s %6s %6s %7s %6s %6s | %s\n' "$config" "$mean" "$min" "$slow" "$held" "$sent" "$cpu${missing:+ !! CLOSED/CRASHED:$missing}" | tee -a "$summary"
   sleep 3
 done
 
