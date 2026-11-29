@@ -35,4 +35,5 @@ if [ "$gui_only" = 1 ]; then
   # A GUI window that attaches to an already running server.
   exec ign gazebo "$@"
 fi
-exec ign gazebo "$@" "$root/gazebo/worlds/underwater.world"
+# BLUCY_WORLD selects another world file (used by firmware_runtime/physics_step_compare.sh).
+exec ign gazebo "$@" "${BLUCY_WORLD:-$root/gazebo/worlds/underwater.world}"

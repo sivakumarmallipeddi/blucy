@@ -2,8 +2,11 @@
 <sdf version="1.6">
   <world name="underwater_world">
 
-    <physics name="1ms" type="ode">
-      <max_step_size>0.001</max_step_size>
+    <!-- 2 ms step (2026-11-29): same motion as 1 ms within 0.4 mm / 0.02 deg over
+         30 s of identical thruster inputs (firmware_runtime/physics_step_compare.sh),
+         at half the physics cost per simulated second. -->
+    <physics name="2ms" type="ode">
+      <max_step_size>0.002</max_step_size>
       <real_time_factor>1.0</real_time_factor>
     </physics>
     <plugin

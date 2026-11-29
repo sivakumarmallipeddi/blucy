@@ -770,6 +770,29 @@ all six on and waits for the six statuses before any check or run.
 re-verified); GPU rendering for headless runs; 30 Hz scene updates; speed
 range 0.9–1.05 when the window is open.
 
+**Update 2026-11-29: 2 ms step, turbidity off.** Measured with
+`firmware_runtime/benchmark_load.sh` (60 s per setup, core firmware, idle
+controllers):
+
+| Setup | Step | Speed mean (min) | Samples held / sent | Gazebo CPU |
+| --- | --- | --- | --- | --- |
+| Headless | 1 ms | 0.999 (0.990) | 0 / 6 908 | 1.42 cores |
+| Gazebo window + ground station | 1 ms | 0.906 (0.845) | 689 / 4 458 | 1.63 + 1.31 window |
+| **Gazebo window + ground station** | **2 ms** | **0.997 (0.977)** | **0 / 6 943** | 1.20 + 1.29 window |
+
+- **2 ms gives the same physics.** `firmware_runtime/physics_step_compare.sh`
+  runs Gazebo alone, paused, with identical thruster inputs in three 10 s
+  phases (surge+heave, sway+yaw, coasting). 1 ms vs 2 ms differed by at most
+  0.4 mm in position and 0.02° in angle over 30 s; the fast wobble in yaw rate
+  and sway speed was identical. The open-loop check passed at 2 ms.
+- **The HMI costs about 1.1 cores even with no window** (it handles every MQTT
+  message). Neither GPU contention nor shared cores explained the slowdown it
+  causes; the likely cause is the laptop CPU's clock dropping as more cores
+  get busy. The HMI is optional; `firmware_runtime/plot_run.py` plots a run
+  afterwards from its recording.
+- **The turbidity generator is commented out** in the world file (visual only,
+  and it needs the internet at start-up).
+
 ### 8.3 Signs and conventions
 
 - **Gyro** (changed 2026-11-24, user decision): the open-loop run showed the
