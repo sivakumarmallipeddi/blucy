@@ -72,13 +72,6 @@ like a separate small computer with no network. Gazebo, the bridges and the
 ground station run directly on the Linux host. The firmware folder is lent to the
 container read-only for each run; the container is deleted when the run ends.
 
-**One trip around the loop (heading hold).** The FOG IMU in Gazebo reports
-orientation → the orientation bridge publishes `ib_ins/heading` → the angular
-router publishes `NGC/pose/psi/actual` → Control_AngPos compares it with the
-target and publishes `NGC/force/tr/automatic` → NGC copies it to the yaw
-force reference → ThrustMapping sets BOW and STERN commands → the thruster
-bridge sends rpm to Gazebo → the vehicle turns → the IMU reading changes.
-
 **Where things are**
 
 | Path | Contents |
