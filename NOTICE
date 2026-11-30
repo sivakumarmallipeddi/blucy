@@ -5,5 +5,6 @@ This repository is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 The vehicle firmware linked at firmware/ (Git submodule) is NOT part of this
 repository and NOT covered by this license. It is proprietary software owned by
-a partner company of the Blucy project and is available only to authorised
-project members.
+a partner company of the Blucy project. Access can be requested through an
+issue at https://github.com/sivakumarmallipeddi/blucy/issues and is granted
+case by case, where the partner company's terms allow it.

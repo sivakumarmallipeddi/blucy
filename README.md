@@ -25,7 +25,17 @@ sensor_bridge                   thruster_bridge
 ## Getting the code
 
 The vehicle firmware lives in a separate **private** repository, linked here
-as a Git submodule at `firmware/`. Ask the repository owner for access, then:
+as a Git submodule at `firmware/`. The firmware is proprietary software of a
+partner company, so it is not public.
+
+**Requesting firmware access.** If you need the firmware (for example to run
+the closed loop), you can request access: open an
+[issue in this repository](https://github.com/sivakumarmallipeddi/blucy/issues)
+with your name, affiliation and what you want to use it for. Requests are
+reviewed **case by case**, and access is granted only where the partner
+company's terms allow it.
+
+Once you have access:
 
 ```bash
 git clone --recurse-submodules https://github.com/sivakumarmallipeddi/blucy.git
@@ -86,5 +96,6 @@ copyright and [NOTICE](NOTICE). The license includes a patent grant and ends
 for anyone who sues over patents on this work.
 
 The vehicle firmware in `firmware/` is **not** covered: it is proprietary
-software of a partner company, in a separate private repository, and only
-available to authorised project members.
+software of a partner company, in a separate private repository. Access can
+be requested and is granted case by case (see
+[Requesting firmware access](#getting-the-code)).
