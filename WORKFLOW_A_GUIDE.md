@@ -1,9 +1,7 @@
 # Blucy software-in-the-loop guide (Workflow A)
 
 Gazebo Fortress simulates the Blucy vehicle; the vehicle's own firmware runs
-unchanged in Docker; small C++ bridges connect them over MQTT. No ROS 2.
-This guide is the single reference for how it fits together, how to run it,
-what has been verified and what is still open.
+unchanged in Docker; small C++ bridges connect them over MQTT.  This guide is the single reference for how it fits together, how to run it,  what has been verified and what is still open.
 
 Last updated: 2026-11-24. History of every change: `git log`.
 
@@ -32,10 +30,9 @@ Last updated: 2026-11-24. History of every change: `git log`.
 | Sensor bridge (FOG, MicroStrain gyro, altimeter, miniSVS, miniCT, DVL) | Working, firmware-clock timestamps | Combined test passed with the real clock ([6.2](#62-combined-sensor-test)) |
 | Thruster bridge | Working, directions measured | Open-loop check passed ([6.3](#63-open-loop-check)) |
 | Firmware clock and Gazebo speed | Real-time paced, not lockstep | [8.1](#81-clock-and-timing) |
-| First closed loop (heading hold) | Runs and holds the heading; oscillates about ±0.15 rad with the configured gains | [6.4](#64-heading-hold-check) |
-| Depth hold, horizontal control | Not tried yet | [10](#10-next-steps) |
+| Closed-loop simulation (firmware controllers driving the Gazebo vehicle) | Working | [6.4](#64-heading-hold-check) |
 | Watching (Gazebo window) and HMI | Working | [5.3](#53-watching-the-simulation), [HMI connection](#46-hmi-connection) |
-| Commands (targets, controller on/off) from a user interface | Not available; the HMI does not send them | [9](#9-known-issues-and-limitations) |
+| Commands (targets, controller on/off) from the ground station | Working | [4.7](#47-ground-station) |
 
 ---
 
