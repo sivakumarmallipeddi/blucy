@@ -73,7 +73,7 @@ Run the script without options to see all of them.
 | `gazebo/` | World, vehicle model, plugins |
 | `mqtt_bridge/` | Sensor and thruster bridges, with unit tests |
 | `firmware_runtime/` | Scripts that run the firmware in Docker, Dockerfile |
-| `firmware/` | Vehicle firmware: private Git submodule (`blucy-firmware`) |
+| `firmware/` | Vehicle firmware: private Git submodule (`blucy_firmware`) |
 | `config/` | Firmware MQTT topic catalog |
 | `logs/` | Run logs (not in Git) |
 | `archive/` | Old tests and tools |
