@@ -62,14 +62,14 @@ Last updated: 2026-11-24. History of every change: `git log`.
  │ mqtt_thrusters, mqtt_ana_dig_io: simulated device drivers                │
  └──────────────────────────────────────────────────────────────────────────┘
         ▲ 127.0.0.1:1883 (with --hmi)
- ┌─ HMI (run_hmi.sh) ─┐   ┌─ Gazebo window (--gui) ─┐
- └────────────────────┘   └─────────────────────────┘
+ ┌─ Ground station (run_ground_station.sh) ─┐   ┌─ Gazebo window (--gui) ─┐
+ └──────────────────────────────────────────┘   └─────────────────────────┘
 ```
 
 **What runs where.** The firmware programs and their MQTT broker run in a
 Docker container started from the `blucy-firmware-baseline` image; it behaves
 like a separate small computer with no network. Gazebo, the bridges and the
-HMI run directly on your machine (WSL). The firmware folder is lent to the
+ground station run directly on the Linux host. The firmware folder is lent to the
 container read-only for each run; the container is deleted when the run ends.
 
 **One trip around the loop (heading hold).** The FOG IMU in Gazebo reports
@@ -87,7 +87,7 @@ bridge sends rpm to Gazebo → the vehicle turns → the IMU reading changes.
 | `firmware_runtime/run_closed_loop.sh` | Start everything; `closed_loop.sh` runs inside Docker |
 | `firmware_runtime/run_orientation_bridge_probe.sh` | Combined sensor test; `orientation_bridge_probe.sh` runs inside Docker |
 | `firmware_runtime/Dockerfile` | Recipe for the `blucy-firmware-baseline` image |
-| `run_hmi.sh` | Start the HMI |
+| `run_ground_station.sh` | Start the ground station ([4.7](#47-ground-station)) |
 | `mqtt_bridge/` | `sensor_bridge.cc` (all sensors) and `thruster_bridge.cc`; conversions (`*_message.cc`), firmware clock gate (`firmware_clock.cc`); unit tests in `mqtt_bridge/tests/` |
 | `gazebo/` | World, URDF, meshes, plugin source, Gazebo tests |
 | `config/mqtt_topic_catalog.csv` | Inventory of 657 firmware topic names ([11](#11-history-of-earlier-tests)) |
@@ -108,10 +108,12 @@ cd ~/blucy_mqtt_gazebo_ws
 # Watch the first closed loop: a 0.5 rad heading change
 bash firmware_runtime/run_closed_loop.sh --realtime --gui --heading-hold-check
 
-# Or run everything with the window and HMI access until Ctrl+C
+# Or run with the window and ground-station access until Ctrl+C
 bash firmware_runtime/run_closed_loop.sh --realtime --gui --hmi --duration 0
 # ...and in a second terminal
-bash run_hmi.sh
+./run_ground_station.sh
+# afterwards: plot the run (saved as run_plot.png in the run's log folder)
+python3 firmware_runtime/plot_run.py
 ```
 
 Ctrl+C stops everything: thrusters to 0 first, then bridges, firmware and
@@ -124,7 +126,7 @@ Gazebo. `--realtime` grants the firmware container real-time scheduling
 
 ### 4.1 Requirements
 
-Ubuntu 22.04 (WSL2 is fine), Gazebo Fortress (`ignition-gazebo6` 6.18,
+Linux (developed on Ubuntu 22.04), Gazebo Fortress (`ignition-gazebo6` 6.18,
 `ignition-transport11`, `ignition-msgs8`) with development packages, CMake,
 `libmosquitto-dev`, Mosquitto clients, Docker, and the firmware checkout in
 `firmware/` (or set `BLUCY_FIRMWARE_DIR`).
@@ -159,42 +161,27 @@ The image is Ubuntu 22.04 plus the Mosquitto broker and client libraries. The
 firmware is not inside it; every run mounts `firmware/` read-only and mounts
 the script to run. The current image was built on 2026-11-19.
 
-### 4.5 GPU rendering on WSL
+### 4.5 GPU rendering
 
-`launch_gazebo.sh` enables the GPU (Mesa D3D12) for a headless server (`-s`)
-or a separate window (`-g`) when `/dev/dxg` exists. It sets
-`GALLIUM_DRIVER=d3d12`, `MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA` and
-`MESA_GL_VERSION_OVERRIDE=4.3` (Ogre-Next needs OpenGL 4.3; D3D12 reports 4.2
-and crashes without the override). Disable with `BLUCY_WSL_GPU=0`. Not
-applied to the combined server+window mode (no `-s` or `-g`). See
-[8.2](#82-gazebo-speed-and-rendering) for why.
+Gazebo draws its window and the lidar sensors (DVL beams, altimeter) with
+OpenGL, so a working GPU driver keeps the simulation at real time; software
+rendering is noticeably slower ([8.2](#82-gazebo-speed-and-rendering)).
+`launch_gazebo.sh` needs no settings on a normal Linux desktop. On WSL it
+switches to the GPU automatically (`BLUCY_WSL_GPU=0` turns that off).
 
-### 4.6 HMI connection
+### 4.6 MQTT port 1883
 
-The HMI (`firmware/HMI-devs`, Python/Qt) connects to the vehicle broker on
-TCP port **1883** (fixed in `controller/DataHandler.py`) at `broker-ip` from
-`~/.blucy-logger/config.json`.
+The ground station connects to the simulation's broker on TCP port **1883**,
+which `run_closed_loop.sh --hmi` publishes on `127.0.0.1` only. The script
+refuses to start while something else uses 1883, typically a system
+Mosquitto service. Move that one to another port (needs sudo):
 
-1. **Free port 1883.** The system Mosquitto service in WSL used it; it was
-   moved to 1885 on 2026-11-24 (needs sudo):
-   ```bash
-   sudo bash -c 'printf "listener 1885 localhost\nallow_anonymous true\n" > /etc/mosquitto/conf.d/blucy-port.conf'
-   sudo systemctl restart mosquitto
-   ```
-   Undo: `sudo rm /etc/mosquitto/conf.d/blucy-port.conf && sudo systemctl restart mosquitto`.
-   `run_closed_loop.sh --hmi` refuses to start while 1883 is in use.
-2. **Python environment** `.venv-hmi` (ignored by Git). `python3-venv` is not
-   installed, so it is made without pip and uses the system pip:
-   ```bash
-   python3 -m venv --without-pip --system-site-packages .venv-hmi
-   .venv-hmi/bin/python -m pip install "PySide6==6.9.1" pyqtgraph paramiko python-dotenv pywebview "paho-mqtt<2"
-   ```
-   PySide6 must be older than 6.12 (6.12.0 aborts with `none_dealloc` while
-   drawing the thruster bars) and paho-mqtt must be 1.x (the HMI calls
-   `mqtt.Client()` without the callback version 2.x requires).
-3. **Settings.** `~/.blucy-logger/config.json` holds the HMI defaults with
-   `broker-ip` and `ground-machine-ip` set to `127.0.0.1`. Change `broker-ip`
-   back to the vehicle address (`192.168.29.111`) for real use.
+```bash
+sudo bash -c 'printf "listener 1885 localhost\nallow_anonymous true\n" > /etc/mosquitto/conf.d/blucy-port.conf'
+sudo systemctl restart mosquitto
+```
+
+Undo: `sudo rm /etc/mosquitto/conf.d/blucy-port.conf && sudo systemctl restart mosquitto`.
 
 ### 4.7 Ground station
 
@@ -212,17 +199,15 @@ firmware_runtime/run_closed_loop.sh --hmi   # first terminal
 ```
 
 The script refuses to start unless every broker address is `127.0.0.1`.
-The bundled 3D library (JOGL) is older than 2.0-rc11 and has Windows DLLs
-only; no Linux build of it is published. On Linux the script therefore puts
+The bundled 3D library (JOGL) is older than 2.0-rc11 and ships without Linux
+libraries; no Linux build of it is published. The script therefore puts
 JOGL 2.0-rc11 (Java classes and Linux libraries from Maven Central, in
 `ground_station/jogl-linux-2.0-rc11/`) ahead of the bundled classes. The
 window starts this way (2026-11-25). Messages about missing
 `*-natives-linux-amd64.jar` are harmless (the libraries load from the
 folder). The thread for surface telemetry (`SushidropGroundTopicThread`) stops
 at start-up on a topic missing from `topics.cfg`; the vehicle threads are not
-affected. On Windows, Java 8 x64 with the bundled DLLs also works
-(`java -jar sushidrop.jar` from `hmi/robots/sushidrop`). The joypad program
-(`pilot_devices/Joypad`) is a Windows debug build without source.
+affected.
 
 ---
 
@@ -239,7 +224,7 @@ bash firmware_runtime/run_closed_loop.sh --realtime [--gui] [--hmi] \
 | --- | --- |
 | `--realtime` | Required; acknowledges real-time scheduling in the container ([5.4](#54-what---realtime-grants)) |
 | `--gui` | Open a Gazebo window; bridges then accept speed 0.9–1.05 instead of 0.95–1.05 |
-| `--hmi` | Publish the simulated broker on `127.0.0.1:1883` for the HMI |
+| `--hmi` | Publish the simulated broker on `127.0.0.1:1883` for the ground station ([4.6](#46-mqtt-port-1883)) |
 | `--open-loop-check` | Manual yaw and heave forces; check directions ([6.3](#63-open-loop-check)) |
 | `--heading-hold-check` | Enable the heading controller with a 0.5 rad step ([6.4](#64-heading-hold-check)) |
 | `--duration SECONDS` | Run time without a check (default 300; `0` = until Ctrl+C) |
@@ -757,8 +742,8 @@ all six on and waits for the six statuses before any check or run.
 | 0.5 ms physics step (previous) | 0.56 (0.38–0.62) |
 | 0.5 ms, rendering sensors and Fuel model removed | 0.67 (0.43–0.82) |
 | **1 ms step** (current) | 1.00 (0.98–1.06) |
-| 1 ms, lidars rendering on the CPU (llvmpipe) | 0.91–0.94 |
-| 1 ms, lidars rendering on the GPU (D3D12) | 0.98–0.99 |
+| 1 ms, lidars rendering on the CPU (software) | 0.91–0.94 |
+| 1 ms, lidars rendering on the GPU | 0.98–0.99 |
 | GPU, separate window open, 60 Hz / 30 Hz scene | 0.92 / 0.94 |
 | Server and window together, CPU rendering | 0.77–0.93 |
 
@@ -781,11 +766,10 @@ controllers):
   phases (surge+heave, sway+yaw, coasting). 1 ms vs 2 ms differed by at most
   0.4 mm in position and 0.02° in angle over 30 s; the fast wobble in yaw rate
   and sway speed was identical. The open-loop check passed at 2 ms.
-- **The HMI costs about 1.1 cores even with no window** (it handles every MQTT
-  message). Neither GPU contention nor shared cores explained the slowdown it
-  causes; the likely cause is the laptop CPU's clock dropping as more cores
-  get busy. The HMI is optional; `firmware_runtime/plot_run.py` plots a run
-  afterwards from its recording.
+- **Extra programs slow Gazebo even with cores to spare**, most likely because
+  a laptop CPU lowers its clock as more cores get busy; the 2 ms step leaves
+  enough headroom for the window and the ground station.
+  `firmware_runtime/plot_run.py` plots a run afterwards from its recording.
 - **The turbidity generator is commented out** in the world file (visual only,
   and it needs the internet at start-up).
 
@@ -808,16 +792,6 @@ too (vehicle: 1 Hz; they are constants and do not affect control).
 - **Kept by user decision:** the firmware's angular router maps both `p` and
   `q` to gyro X; it is reported, not changed.
 - **Deferred by user decision:** GPS and USBL (no USBL driver available).
-
-### 8.4 HMI
-
-The HMI displays telemetry (heading, forces, references, thruster enable
-states, CTD and more), switches sensor power (`ana_dig_io/DOxx`, answered by
-the simulated `mqtt_ana_dig_io`) and cameras, and tries to start scripts on
-the vehicle over SSH (fails harmlessly in simulation). No code that publishes
-targets or controller commands was found; its embedded windows open web
-pages, including "SiNAPS" at `http://localhost:9200`, which is not in this
-repository. It ran against the simulator with PySide6 6.9.1 without crashing.
 
 ---
 
@@ -842,9 +816,8 @@ repository. It ran against the simulator with PySide6 6.9.1 without crashing.
 - The thruster bridge's watchdog and zero-on-exit do not exist on the real
   vehicle; `EnableCommandN` is not bridged; the 4:1 gearhead assumption is
   not checked against a datasheet.
-- No user interface sends targets or switches controllers; the checks in
-  `closed_loop.sh` do it by script.
-- The HMI's embedded web windows (FOG, SiNAPS) are untested.
+- The ground station sends targets and starts/stops controllers, but no
+  sensor choice (`sensors/measures/*/sensor`) and no gain changes.
 
 **Workspace:**
 - `firmware/` is a separate checkout and not included when the workspace is
@@ -903,11 +876,9 @@ Superseded scripts are in [archive/](archive/README.md); their results:
 | --- | --- |
 | `Unable to load plugin …lib*.so` | Plugins not built or installed ([4.2](#42-gazebo-plugins)); start Gazebo with `launch_gazebo.sh` |
 | `A Gazebo is already running` | Stop the other Gazebo (Ctrl+C or close its window), or use `--use-running-gazebo` |
-| `Port 1883 is in use` | System Mosquitto still on 1883 ([HMI connection](#46-hmi-connection)) |
-| Bridges log `holding samples: Gazebo speed … outside …` | Gazebo too slow: run headless, check the GPU line `WSL GPU rendering enabled`, close other heavy programs |
+| `Port 1883 is in use` | A system Mosquitto uses 1883 ([4.6](#46-mqtt-port-1883)) |
+| Bridges log `holding samples: Gazebo speed … outside …` | Gazebo too slow: run headless, check GPU rendering ([4.5](#45-gpu-rendering)), close other heavy programs |
 | `RobotThread::create - thread create error` | Firmware started without real-time permission; use the `--realtime` scripts |
 | Test times out with Gazebo paused | Start Gazebo with `-r` |
-| HMI aborts with `none_dealloc` | PySide6 too new; install 6.9.1 ([HMI connection](#46-hmi-connection)) |
-| HMI prints `QDialog::exec: Recursive call detected`, `ssh … port 22` | SSH to the vehicle is not available in simulation; harmless |
 | Bridges log `MQTT broker disconnected` at the end of a check | The firmware container (with its broker) finished first; thrusters were set to 0 |
 | Cannot delete files in an old log folder | Created by root in the container before logs were made world-writable; remove with `docker run --rm -v <folder>:/d --entrypoint rm blucy-firmware-baseline -rf /d/logs` |
