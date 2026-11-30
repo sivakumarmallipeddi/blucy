@@ -170,7 +170,7 @@ properly.
   rate (`r`) and torque (`tr`) manual values.
 
 The channel-to-thruster table and signs are in
-[WORKFLOW_A_GUIDE.md §7.4](WORKFLOW_A_GUIDE.md#74-thruster-bridge).
+[WORKFLOW_A_GUIDE.md §6.4](WORKFLOW_A_GUIDE.md#64-thruster-bridge).
 
 ---
 
