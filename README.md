@@ -22,6 +22,20 @@ sensor_bridge                   thruster_bridge
         filters, NGC, controllers, thrust mapping
 ```
 
+## Getting the code
+
+The vehicle firmware lives in a separate **private** repository, linked here
+as a Git submodule at `firmware/`. Ask the repository owner for access, then:
+
+```bash
+git clone --recurse-submodules https://github.com/sivakumarmallipeddi/blucy.git
+# or, in an existing clone:
+git submodule update --init
+```
+
+Without firmware access you can still build and run Gazebo with the bridges,
+but not the closed loop (no controllers or thrust mapping).
+
 ## Setup (once)
 
 ```bash
@@ -35,7 +49,7 @@ cmake -S mqtt_bridge -B mqtt_bridge/build && cmake --build mqtt_bridge/build -j4
 # Firmware container image
 docker build -t blucy-firmware-baseline firmware_runtime
 
-# Firmware programs (the firmware is a separate checkout in firmware/)
+# Firmware programs (from the firmware submodule; rebuilt binaries are not committed)
 make -C firmware/rob/Roboworld/sushidrop -j8
 ```
 
@@ -59,7 +73,7 @@ Run the script without options to see all of them.
 | `gazebo/` | World, vehicle model, plugins |
 | `mqtt_bridge/` | Sensor and thruster bridges, with unit tests |
 | `firmware_runtime/` | Scripts that run the firmware in Docker, Dockerfile |
-| `firmware/` | Vehicle firmware (separate checkout, not in this repository) |
+| `firmware/` | Vehicle firmware: private Git submodule (`blucy-firmware`) |
 | `config/` | Firmware MQTT topic catalog |
 | `logs/` | Run logs (not in Git) |
 | `archive/` | Old tests and tools |
