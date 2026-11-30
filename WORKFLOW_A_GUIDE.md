@@ -76,10 +76,14 @@ container read-only for each run; the container is deleted when the run ends.
 
 | Path | Contents |
 | --- | --- |
-| `launch_gazebo.sh` | Start Gazebo (server, window, or both) |
+| `launch_gazebo.sh` | Start Gazebo (server, window, or both); `BLUCY_WORLD` selects another world file |
 | `firmware_runtime/run_closed_loop.sh` | Start everything; `closed_loop.sh` runs inside Docker |
 | `firmware_runtime/run_orientation_bridge_probe.sh` | Combined sensor test; `orientation_bridge_probe.sh` runs inside Docker |
 | `firmware_runtime/Dockerfile` | Recipe for the `blucy-firmware-baseline` image |
+| `firmware_runtime/full_stack.sh` | Interactive shell in a container with the firmware mounted, for exploring it (uses the local `blucy-firmware-learning` image, which has no recipe in this repository) |
+| `firmware_runtime/plot_run.py` | Plot a finished run: depth, heading, forces, thrusters, controller states, data flow (`run_plot.png` in the run's log folder) |
+| `firmware_runtime/benchmark_load.sh` | Measure whether Gazebo keeps real time with windows open ([8.2](#82-gazebo-speed-and-rendering)) |
+| `firmware_runtime/physics_step_compare.sh`, `.py` | Compare two physics step sizes with identical thruster inputs ([8.2](#82-gazebo-speed-and-rendering)) |
 | `run_ground_station.sh` | Start the ground station ([4.7](#47-ground-station)) |
 | `mqtt_bridge/` | `sensor_bridge.cc` (all sensors) and `thruster_bridge.cc`; conversions (`*_message.cc`), firmware clock gate (`firmware_clock.cc`); unit tests in `mqtt_bridge/tests/` |
 | `gazebo/` | World, URDF, meshes, plugin source, Gazebo tests |
@@ -89,6 +93,7 @@ container read-only for each run; the container is deleted when the run ends.
 | `FIRMWARE_INTERFACE.md` | Every topic the firmware needs, who provides it (vehicle, simulation) and the firmware to-do list; regenerate the input list with `firmware_runtime/list_firmware_inputs.py` |
 | `archive/` | Superseded tests and tools, not maintained ([archive/README.md](archive/README.md)) |
 | `logs/` | Run logs (ignored by Git) |
+| `LICENSE`, `NOTICE` | Apache-2.0 for this repository; the firmware is not covered |
 
 ---
 
