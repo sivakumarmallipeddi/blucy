@@ -31,8 +31,7 @@ Last updated: 2026-11-24. History of every change: `git log`.
 | Thruster bridge | Working, directions measured | Open-loop check passed ([6.3](#63-open-loop-check)) |
 | Firmware clock and Gazebo speed | Real-time paced, not lockstep | [8.1](#81-clock-and-timing) |
 | Closed-loop simulation (firmware controllers driving the Gazebo vehicle) | Working | [6.4](#64-heading-hold-check) |
-| Watching (Gazebo window) and HMI | Working | [5.3](#53-watching-the-simulation), [HMI connection](#46-hmi-connection) |
-| Commands (targets, controller on/off) from the ground station | Working | [4.7](#47-ground-station) |
+| Ground station | Connects to the simulation; checked interacting with the closed loop (targets, controller on/off) | [4.7](#47-ground-station) |
 
 ---
 
