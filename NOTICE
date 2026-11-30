@@ -1,0 +1,9 @@
+Blucy Gazebo and firmware simulation
+Copyright 2026 Siva Kumar Mallipeddi
+
+This repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The vehicle firmware linked at firmware/ (Git submodule) is NOT part of this
+repository and NOT covered by this license. It is proprietary software owned by
+a partner company of the Blucy project and is available only to authorised
+project members.

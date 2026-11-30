@@ -77,3 +77,14 @@ Run the script without options to see all of them.
 | `config/` | Firmware MQTT topic catalog |
 | `logs/` | Run logs (not in Git) |
 | `archive/` | Old tests and tools |
+
+## License
+
+This repository is licensed under the [Apache License 2.0](LICENSE): you may
+use, modify and share it, including commercially, as long as you keep the
+copyright and [NOTICE](NOTICE). The license includes a patent grant and ends
+for anyone who sues over patents on this work.
+
+The vehicle firmware in `firmware/` is **not** covered: it is proprietary
+software of a partner company, in a separate private repository, and only
+available to authorised project members.
