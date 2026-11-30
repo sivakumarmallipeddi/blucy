@@ -1,56 +1,65 @@
 # Blucy Gazebo and firmware simulation
 
-Software-in-the-loop simulation of the Blucy underwater vehicle: Gazebo
-Fortress simulates the vehicle, the vehicle's own firmware runs unchanged in
-Docker, and C++ bridges connect them over MQTT. No ROS 2.
+Software-in-the-loop simulation of the Blucy underwater vehicle. Gazebo
+simulates the vehicle, the vehicle firmware runs in Docker, and C++ bridges
+connect the two over MQTT. No ROS 2.
 
-**Everything is explained in [WORKFLOW_A_GUIDE.md](WORKFLOW_A_GUIDE.md)**:
-architecture, setup, running, tests, verified results and open issues.
+The full explanation (architecture, tests, results, open issues) is in
+[WORKFLOW_A_GUIDE.md](WORKFLOW_A_GUIDE.md).
 
-## Quick start
+## How it fits together
 
-One-time setup (details in the guide, section 4):
+```
+Gazebo (vehicle, sensors, thrusters)
+   │ sensors                          ▲ thruster rpm
+   ▼                                  │
+sensor_bridge                   thruster_bridge
+   │                                  ▲
+   └──────────► MQTT broker ──────────┘
+                    ▲ │
+                    │ ▼
+        Firmware (Docker): drivers, routers,
+        filters, NGC, controllers, thrust mapping
+```
+
+## Setup (once)
 
 ```bash
+# Gazebo plugins
 cmake -S gazebo/plugins -B gazebo/plugins/build && cmake --build gazebo/plugins/build -j4 \
   && cmake --install gazebo/plugins/build --prefix "$PWD/gazebo/plugins"
+
+# Bridges
 cmake -S mqtt_bridge -B mqtt_bridge/build && cmake --build mqtt_bridge/build -j4
+
+# Firmware container image
 docker build -t blucy-firmware-baseline firmware_runtime
+
+# Firmware programs (the firmware is a separate checkout in firmware/)
+make -C firmware/rob/Roboworld/sushidrop -j8
 ```
 
-Run (Ctrl+C stops everything and sets the thrusters to 0):
+## Run
 
 ```bash
-# First closed loop, with a Gazebo window
-bash firmware_runtime/run_closed_loop.sh --realtime --gui --heading-hold-check
+# Closed loop with a Gazebo window; Ctrl+C stops everything (thrusters to 0)
+bash firmware_runtime/run_closed_loop.sh --realtime --gui
 
-# Everything until Ctrl+C, with HMI access; then in another terminal: bash run_hmi.sh
-bash firmware_runtime/run_closed_loop.sh --realtime --gui --hmi --duration 0
+# Scripted checks
+bash firmware_runtime/run_closed_loop.sh --realtime --open-loop-check
+bash firmware_runtime/run_closed_loop.sh --realtime --heading-hold-check
 ```
 
-## Status (2026-11-24)
-
-| Part | Status |
-| --- | --- |
-| Sensor path (6 sensors → firmware routers), firmware clock | Working |
-| Thruster path (firmware → Gazebo), directions | Working |
-| Heading hold (first closed loop) | Runs; oscillates about ±8° with the configured gains |
-| Gazebo window, HMI | Working |
-| Depth hold, horizontal control, command interface | Not yet |
-
-Known firmware defects: altitude router uses roll twice
-([ALTITUDE_ROUTER_ISSUE.txt](ALTITUDE_ROUTER_ISSUE.txt)); angular router maps
-both roll and pitch rate to gyro X.
+Run the script without options to see all of them.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `firmware_runtime/` | `run_closed_loop.sh` (start everything), combined sensor test, Dockerfile |
-| `mqtt_bridge/` | `sensor_bridge` (all sensors) and `thruster_bridge`, with unit tests |
-| `gazebo/` | World, vehicle model, plugins, Gazebo tests |
-| `launch_gazebo.sh`, `run_hmi.sh` | Start Gazebo; start the HMI |
+| `gazebo/` | World, vehicle model, plugins |
+| `mqtt_bridge/` | Sensor and thruster bridges, with unit tests |
+| `firmware_runtime/` | Scripts that run the firmware in Docker, Dockerfile |
+| `firmware/` | Vehicle firmware (separate checkout, not in this repository) |
 | `config/` | Firmware MQTT topic catalog |
-| `firmware/` | Vehicle firmware checkout (separate, unchanged, not in this repository) |
-| `archive/` | Superseded tests and tools |
 | `logs/` | Run logs (not in Git) |
+| `archive/` | Old tests and tools |

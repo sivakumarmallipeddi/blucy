@@ -80,7 +80,7 @@ trap cleanup EXIT
 trap 'exit 143' TERM INT  # so the EXIT trap (zero forces) also runs on docker stop
 
 for name in "${drivers[@]}"; do
-  cp "/firmware/wsl-drone-home/rob/bin/$name" "/firmware/wsl-drone-home/rob/bin/$name.par" /tmp/drivers/
+  cp "/firmware/rob/bin/$name" "/firmware/rob/bin/$name.par" /tmp/drivers/
   chmod u+x "/tmp/drivers/$name"
   config="/tmp/drivers/$name.par"
   if ! grep -A 1 '^# simulation flag:' "$config" | grep -qx '1'; then
@@ -90,7 +90,7 @@ for name in "${drivers[@]}"; do
   sed -i '/^# process priority$/{n;s/^[0-9][0-9]*$/1/;}' "$config"
 done
 for name in "${controllers[@]}"; do
-  base="/firmware/wsl-drone-home/rob/Roboworld/sushidrop/$name"
+  base="/firmware/rob/Roboworld/sushidrop/$name"
   mkdir -p "/tmp/controllers/$name"
   cp "$base/bin/x86/Sushidrop/$name.out" "/tmp/controllers/$name/"
   chmod u+x "/tmp/controllers/$name/$name.out"

@@ -20,7 +20,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(HERE, '..', 'firmware', 'wsl-drone-home', 'rob', 'Roboworld', 'sushidrop')
+ROOT = os.path.join(HERE, '..', 'firmware', 'rob', 'Roboworld', 'sushidrop')
 INTERNAL = ('NGC/', 'controls/', 'filters/', 'clock/', 'PathPlanner/')
 
 KEY_RE = re.compile(r'strcmp\(\s*logic_name\s*,\s*"([^"]+)"\s*\)\s*==\s*0\s*\)\s*(?:\{\s*)?'

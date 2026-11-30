@@ -2,7 +2,7 @@ Firmware issue: altitude tilt correction
 ========================================
 
 Source:
-firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_Alt/robots/sushidrop/ngc/measure_routing/main_measure_routing_alt.cpp
+firmware/rob/Roboworld/sushidrop/MeasureRouting_Alt/robots/sushidrop/ngc/measure_routing/main_measure_routing_alt.cpp
 
 In correct_vertical(), theta currently reads the roll value:
 

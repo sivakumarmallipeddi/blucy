@@ -41,21 +41,21 @@ if [ "$combined" -ge 1 ]; then other_sensors+=(--altimeter); fi
 if [ "$combined" -ge 2 ]; then other_sensors+=(--mini-svs); fi
 if [ "$combined" -ge 3 ]; then other_sensors+=(--dvl); fi
 if [ "$combined" -ge 4 ]; then other_sensors+=(--mini-ct); fi
-if [ "$firmware_clock" = 1 ] && [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/Clock/bin/x86/Sushidrop/Clock.out" ]; then
+if [ "$firmware_clock" = 1 ] && [ ! -f "$firmware/rob/Roboworld/sushidrop/Clock/bin/x86/Sushidrop/Clock.out" ]; then
   echo "Firmware Clock.out not found at $firmware; set BLUCY_FIRMWARE_DIR." >&2; exit 1
 fi
-if [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_Ang/bin/x86/Sushidrop/MeasureRouting_Ang.out" ]; then
+if [ ! -f "$firmware/rob/Roboworld/sushidrop/MeasureRouting_Ang/bin/x86/Sushidrop/MeasureRouting_Ang.out" ]; then
   echo "Angular router binary not found at $firmware; set BLUCY_FIRMWARE_DIR." >&2; exit 1
 fi
-if [ "$combined" -ge 1 ] && [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_Alt/bin/x86/Sushidrop/MeasureRouting_Alt.out" ]; then
+if [ "$combined" -ge 1 ] && [ ! -f "$firmware/rob/Roboworld/sushidrop/MeasureRouting_Alt/bin/x86/Sushidrop/MeasureRouting_Alt.out" ]; then
   echo "Altitude router binary not found at $firmware; set BLUCY_FIRMWARE_DIR." >&2; exit 1
 fi
 if [ "$combined" -ge 2 ] &&
-   [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_VerPos/bin/x86/Sushidrop/MeasureRouting_VerPos.out" ]; then
+   [ ! -f "$firmware/rob/Roboworld/sushidrop/MeasureRouting_VerPos/bin/x86/Sushidrop/MeasureRouting_VerPos.out" ]; then
   echo "Vertical router binary is missing." >&2; exit 1
 fi
 if [ "$combined" -ge 3 ] &&
-   [ ! -f "$firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_HorVel/bin/x86/Sushidrop/MeasureRouting_HorVel.out" ]; then
+   [ ! -f "$firmware/rob/Roboworld/sushidrop/MeasureRouting_HorVel/bin/x86/Sushidrop/MeasureRouting_HorVel.out" ]; then
   echo "Horizontal velocity router binary is missing." >&2; exit 1
 fi
 firmware="$(cd -- "$firmware" && pwd -P)"

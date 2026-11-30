@@ -58,7 +58,7 @@ firmware="${BLUCY_FIRMWARE_DIR:-$root/firmware}"
 for binary in sensor_bridge thruster_bridge; do
   [ -x "$build/$binary" ] || { echo "Missing $build/$binary; build mqtt_bridge first (see README.md)." >&2; exit 1; }
 done
-[ -f "$firmware/wsl-drone-home/rob/bin/mqtt_thrusters.par" ] ||
+[ -f "$firmware/rob/bin/mqtt_thrusters.par" ] ||
   { echo "Firmware checkout missing at $firmware; set BLUCY_FIRMWARE_DIR." >&2; exit 1; }
 firmware="$(cd -- "$firmware" && pwd -P)"
 docker image inspect blucy-firmware-baseline >/dev/null 2>&1 ||

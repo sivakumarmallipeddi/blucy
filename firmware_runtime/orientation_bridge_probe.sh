@@ -34,14 +34,14 @@ check_firmware_clock() {
 }
 finish() { check_firmware_clock; exit $?; }
 
-base=/firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_Ang
+base=/firmware/rob/Roboworld/sushidrop/MeasureRouting_Ang
 mkdir -p /tmp/router
 cp "$base/bin/x86/Sushidrop/MeasureRouting_Ang.out" /tmp/router/router
 cp -R "$base/robots/sushidrop/config" /tmp/router/config
 chmod u+x /tmp/router/router
 sed -i -E 's/^(Broker-address:|Ground-Broker-address:)[[:space:]]+.*/\1 127.0.0.1/' /tmp/router/config/topics.cfg
 if [ "$combined" -ge 1 ]; then
-  base=/firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_Alt
+  base=/firmware/rob/Roboworld/sushidrop/MeasureRouting_Alt
   mkdir -p /tmp/altitude
   cp "$base/bin/x86/Sushidrop/MeasureRouting_Alt.out" /tmp/altitude/router
   cp -R "$base/robots/sushidrop/config" /tmp/altitude/config
@@ -49,7 +49,7 @@ if [ "$combined" -ge 1 ]; then
   sed -i -E 's/^(Broker-address:|Ground-Broker-address:)[[:space:]]+.*/\1 127.0.0.1/' /tmp/altitude/config/topics.cfg
 fi
 if [ "$combined" -ge 2 ]; then
-  base=/firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_VerPos
+  base=/firmware/rob/Roboworld/sushidrop/MeasureRouting_VerPos
   mkdir -p /tmp/vertical
   cp "$base/bin/x86/Sushidrop/MeasureRouting_VerPos.out" /tmp/vertical/router
   cp -R "$base/robots/sushidrop/config" /tmp/vertical/config
@@ -57,7 +57,7 @@ if [ "$combined" -ge 2 ]; then
   sed -i -E 's/^(Broker-address:|Ground-Broker-address:)[[:space:]]+.*/\1 127.0.0.1/' /tmp/vertical/config/topics.cfg
 fi
 if [ "$combined" -ge 3 ]; then
-  base=/firmware/wsl-drone-home/rob/Roboworld/sushidrop/MeasureRouting_HorVel
+  base=/firmware/rob/Roboworld/sushidrop/MeasureRouting_HorVel
   mkdir -p /tmp/horizontal
   cp "$base/bin/x86/Sushidrop/MeasureRouting_HorVel.out" /tmp/horizontal/router
   cp -R "$base/robots/sushidrop/config" /tmp/horizontal/config
@@ -67,7 +67,7 @@ fi
 if [ "$firmware_clock" = 1 ]; then
   # Firmware clock mode runs as root with SYS_NICE only (bounded real-time
   # scheduling for Clock.out), like run_closed_loop.sh.
-  base=/firmware/wsl-drone-home/rob/Roboworld/sushidrop/Clock
+  base=/firmware/rob/Roboworld/sushidrop/Clock
   mkdir -p /tmp/clock
   cp "$base/bin/x86/Sushidrop/Clock.out" /tmp/clock/clock
   cp -R "$base/robots/sushidrop/config" /tmp/clock/config
