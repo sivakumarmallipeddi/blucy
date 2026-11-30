@@ -793,6 +793,15 @@ controllers):
 - **The turbidity generator is commented out** in the world file (visual only,
   and it needs the internet at start-up).
 
+**Update 2026-11-30: depth (miniSVS) at the vehicle's 2 Hz.** The simulated
+depth sensor published at 10 Hz, but the vehicle's miniSVS reports at 2 Hz
+(log009: 86 samples in 43 s), so the depth controller saw fresher data in the
+simulation than on the vehicle. `DepthSystem` now takes `<update_rate>` (Hz,
+default 10) and the URDF sets 2. Checked: exactly 20 samples in 10 s of
+simulated time; open-loop check passed; 1.8 Hz reached the firmware. The
+miniCT values ride along with each depth sample, so they now arrive at 2 Hz
+too (vehicle: 1 Hz; they are constants and do not affect control).
+
 ### 8.3 Signs and conventions
 
 - **Gyro** (changed 2026-11-24, user decision): the open-loop run showed the

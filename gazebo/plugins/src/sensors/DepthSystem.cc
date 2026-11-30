@@ -41,6 +41,17 @@ public:
       ignerr << "[DepthSystem] Plugin must be attached to a sensor with a pose.\n";
       return;
     }
+    // How often a depth sample is published, in Hz (default 10). The real
+    // miniSVS on the vehicle reports at 2 Hz (log009), so the URDF sets 2.
+    const double rate = sdf->Get<double>("update_rate", 10.0).first;
+    if (!std::isfinite(rate) || rate <= 0.0)
+    {
+      ignerr << "[DepthSystem] update_rate must be a positive number of Hz.\n";
+      return;
+    }
+    this->period = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+        std::chrono::duration<double>(1.0 / rate));
+    ignmsg << "[DepthSystem] Publishing depth at " << rate << " Hz.\n";
     this->sensor = entity;
     this->publisher = this->node.Advertise<ignition::msgs::Double>("/blucy/sensors/depth");
     if (!this->publisher)
@@ -57,7 +68,7 @@ public:
         !ecm.Component<ignition::gazebo::components::Pose>(this->sensor))
       return;
     if (this->published && info.simTime >= this->lastPublish &&
-        info.simTime - this->lastPublish < std::chrono::milliseconds(100))
+        info.simTime - this->lastPublish < this->period)
       return;
     const auto pose = ignition::gazebo::worldPose(this->sensor, ecm);
     ignition::msgs::Double depth;
@@ -76,6 +87,7 @@ private:
   ignition::transport::Node node;
   ignition::transport::Node::Publisher publisher;
   double surfaceZ{0.0};
+  std::chrono::steady_clock::duration period{std::chrono::milliseconds(100)};
   std::chrono::steady_clock::duration lastPublish{};
   bool published{false};
 };

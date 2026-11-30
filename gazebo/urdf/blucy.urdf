@@ -1014,6 +1014,8 @@
     <sensor name="mini_svs_depth" type="custom">
       <plugin name="blucy_plugins::DepthSystem" filename="libDepthSystem.so">
         <surface_z>10</surface_z>
+        <!-- The vehicle's miniSVS reports at 2 Hz (log009: 86 samples in 43 s). -->
+        <update_rate>2</update_rate>
       </plugin>
     </sensor>
   </gazebo>
