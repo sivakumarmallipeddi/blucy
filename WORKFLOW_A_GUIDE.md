@@ -31,7 +31,7 @@ Last updated: 2026-11-24. History of every change: `git log`.
 | Thruster bridge | Working, directions measured | Open-loop check passed ([6.3](#63-open-loop-check)) |
 | Firmware clock and Gazebo speed | Real-time paced, not lockstep | [8.1](#81-clock-and-timing) |
 | Closed-loop simulation (firmware controllers driving the Gazebo vehicle) | Working | [6.4](#64-heading-hold-check) |
-| Ground station | Connects to the simulation; checked interacting with the closed loop (targets, controller on/off) | [4.7](#47-ground-station) |
+| Ground station | Connects to the simulation; checked interacting with the closed loop (targets, controller on/off) | [4.6](#46-ground-station) |
 
 ---
 
@@ -84,7 +84,7 @@ container read-only for each run; the container is deleted when the run ends.
 | `firmware_runtime/plot_run.py` | Plot a finished run: depth, heading, forces, thrusters, controller states, data flow (`run_plot.png` in the run's log folder) |
 | `firmware_runtime/benchmark_load.sh` | Measure whether Gazebo keeps real time with windows open ([8.2](#82-gazebo-speed-and-rendering)) |
 | `firmware_runtime/physics_step_compare.sh`, `.py` | Compare two physics step sizes with identical thruster inputs ([8.2](#82-gazebo-speed-and-rendering)) |
-| `run_ground_station.sh` | Start the ground station ([4.7](#47-ground-station)) |
+| `run_ground_station.sh` | Start the ground station ([4.6](#46-ground-station)) |
 | `mqtt_bridge/` | `sensor_bridge.cc` (all sensors) and `thruster_bridge.cc`; conversions (`*_message.cc`), firmware clock gate (`firmware_clock.cc`); unit tests in `mqtt_bridge/tests/` |
 | `gazebo/` | World, URDF, meshes, plugin source, Gazebo tests |
 | `config/mqtt_topic_catalog.csv` | Inventory of 657 firmware topic names ([11](#11-history-of-earlier-tests)) |
@@ -171,15 +171,7 @@ The image is Ubuntu 22.04 plus the Mosquitto broker and client libraries. The
 firmware is not inside it; every run mounts `firmware/` read-only and mounts
 the script to run. The current image was built on 2026-11-19.
 
-### 4.5 GPU rendering
-
-Gazebo draws its window and the lidar sensors (DVL beams, altimeter) with
-OpenGL, so a working GPU driver keeps the simulation at real time; software
-rendering is noticeably slower ([8.2](#82-gazebo-speed-and-rendering)).
-`launch_gazebo.sh` needs no settings on a normal Linux desktop. On WSL it
-switches to the GPU automatically (`BLUCY_WSL_GPU=0` turns that off).
-
-### 4.6 MQTT port 1883
+### 4.5 MQTT port 1883
 
 The ground station connects to the simulation's broker on TCP port **1883**,
 which `run_closed_loop.sh --hmi` publishes on `127.0.0.1` only. The script
@@ -193,7 +185,7 @@ sudo systemctl restart mosquitto
 
 Undo: `sudo rm /etc/mosquitto/conf.d/blucy-port.conf && sudo systemctl restart mosquitto`.
 
-### 4.7 Ground station
+### 4.6 Ground station
 
 `sushidrop.jar` is the Java command program (2021; compiled only, no source):
 sensor routing, controller start/stop and gains, filter parameters, path
@@ -235,7 +227,7 @@ bash firmware_runtime/run_closed_loop.sh --realtime [--gui] [--hmi] \
 | --- | --- |
 | `--realtime` | Required; acknowledges real-time scheduling in the container ([5.4](#54-what---realtime-grants)) |
 | `--gui` | Open a Gazebo window; bridges then accept speed 0.9–1.05 instead of 0.95–1.05 |
-| `--hmi` | Publish the simulated broker on `127.0.0.1:1883` for the ground station ([4.6](#46-mqtt-port-1883)) |
+| `--hmi` | Publish the simulated broker on `127.0.0.1:1883` for the ground station ([4.5](#45-mqtt-port-1883)) |
 | `--open-loop-check` | Manual yaw and heave forces; check directions ([6.3](#63-open-loop-check)) |
 | `--heading-hold-check` | Enable the heading controller with a 0.5 rad step ([6.4](#64-heading-hold-check)) |
 | `--duration SECONDS` | Run time without a check (default 300; `0` = until Ctrl+C) |
@@ -888,8 +880,8 @@ Superseded scripts are in [archive/](archive/README.md); their results:
 | --- | --- |
 | `Unable to load plugin …lib*.so` | Plugins not built or installed ([4.2](#42-gazebo-plugins)); start Gazebo with `launch_gazebo.sh` |
 | `A Gazebo is already running` | Stop the other Gazebo (Ctrl+C or close its window), or use `--use-running-gazebo` |
-| `Port 1883 is in use` | A system Mosquitto uses 1883 ([4.6](#46-mqtt-port-1883)) |
-| Bridges log `holding samples: Gazebo speed … outside …` | Gazebo too slow: run headless, check GPU rendering ([4.5](#45-gpu-rendering)), close other heavy programs |
+| `Port 1883 is in use` | A system Mosquitto uses 1883 ([4.5](#45-mqtt-port-1883)) |
+| Bridges log `holding samples: Gazebo speed … outside …` | Gazebo too slow: run headless (no `--gui`) and close other heavy programs |
 | `RobotThread::create - thread create error` | Firmware started without real-time permission; use the `--realtime` scripts |
 | Test times out with Gazebo paused | Start Gazebo with `-r` |
 | Bridges log `MQTT broker disconnected` at the end of a check | The firmware container (with its broker) finished first; thrusters were set to 0 |
