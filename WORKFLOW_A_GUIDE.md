@@ -101,18 +101,30 @@ container read-only for each run; the container is deleted when the run ends.
 
 After the [one-time setup](#4-one-time-setup):
 
-```bash
-cd ~/blucy_mqtt_gazebo_ws
-# Watch the first closed loop: a 0.5 rad heading change
-bash firmware_runtime/run_closed_loop.sh --realtime --gui --heading-hold-check
+From the repository folder:
 
-# Or run with the window and ground-station access until Ctrl+C
+```bash
+# 1. Simulation with the Gazebo window, open for the ground station, until Ctrl+C
 bash firmware_runtime/run_closed_loop.sh --realtime --gui --hmi --duration 0
-# ...and in a second terminal
+
+# 2. In a second terminal: the ground station (targets, controllers on/off)
 ./run_ground_station.sh
-# afterwards: plot the run (saved as run_plot.png in the run's log folder)
+
+# 3. After the run: plot it (saved as run_plot.png in the run's log folder)
 python3 firmware_runtime/plot_run.py
 ```
+
+| Option | What it does |
+| --- | --- |
+| `--realtime` | Required: lets the firmware use real-time scheduling, as on the vehicle |
+| `--gui` | Open the Gazebo window to watch the vehicle; leave it out to run headless (lighter) |
+| `--hmi` | Open the simulation's MQTT broker on `127.0.0.1:1883`, so the ground station can connect |
+| `--duration SECONDS` | How long to run; `0` = until Ctrl+C (default 300) |
+| `--all-firmware` | Also start the programs the vehicle does not run (altitude, vertical-speed and horizontal controllers, the other filters and routers); default is the vehicle's own set |
+| `--use-running-gazebo` | Use a Gazebo you already started yourself |
+
+Test options (`--open-loop-check`, `--heading-hold-check`) are described in
+[5.1](#51-run_closed_loopsh).
 
 Ctrl+C stops everything: thrusters to 0 first, then bridges, firmware and
 Gazebo. `--realtime` grants the firmware container real-time scheduling
@@ -215,7 +227,8 @@ affected.
 
 ```bash
 bash firmware_runtime/run_closed_loop.sh --realtime [--gui] [--hmi] \
-     [--open-loop-check | --heading-hold-check] [--duration SECONDS] [--use-running-gazebo]
+     [--open-loop-check | --heading-hold-check] [--duration SECONDS] [--use-running-gazebo] \
+     [--all-firmware]
 ```
 
 | Option | Effect |
@@ -227,6 +240,7 @@ bash firmware_runtime/run_closed_loop.sh --realtime [--gui] [--hmi] \
 | `--heading-hold-check` | Enable the heading controller with a 0.5 rad step ([6.4](#64-heading-hold-check)) |
 | `--duration SECONDS` | Run time without a check (default 300; `0` = until Ctrl+C) |
 | `--use-running-gazebo` | Use a Gazebo you started yourself (headless, `-r`) |
+| `--all-firmware` | Also start the programs the vehicle does not run (default: the vehicle's own set) |
 
 What it does, in order:
 
